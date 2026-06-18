@@ -1,0 +1,2951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stream Prospect Engine</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230055A5'/><path d='M12 60 C 33 46, 54 46, 68 54 C 82 62, 92 58, 92 50' fill='none' stroke='white' stroke-width='10' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0055A5; --navy-light: #1a6fc0; --accent: #1267bb; --gold: #C9A227;
+    --bg: #f0f2f5; --card: #ffffff; --border: #d1d5db; --text: #1a1a2e; --muted: #6b7280;
+    --red: #dc2626; --green: #16a34a; --yellow-bg: #fef3c7;
+    --tag-blue: #dbeafe; --tag-blue-text: #1e40af;
+  }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  header { background: var(--navy); color: white; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  header h1 { font-size: 17px; font-weight: 700; }
+  .logo-mark { width: 30px; height: 30px; background: var(--gold); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; color: var(--navy); flex-shrink: 0; }
+  /* Brand logo button + dropdown */
+  .brand { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.0); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+  .brand:hover { background: rgba(255,255,255,0.12); }
+  .brand-wave { width: 46px; height: 16px; }
+  .brand-word { color: white; font-weight: 800; font-size: 17px; letter-spacing: 3px; }
+  .brand-caret { color: rgba(255,255,255,0.8); font-size: 11px; }
+  .brand-menu { position: absolute; top: 52px; left: 16px; background: white; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.18); padding: 8px; min-width: 230px; z-index: 200; display: none; }
+  .brand-menu.show { display: block; }
+  .bm-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); padding: 6px 8px 3px; }
+  .bm-item { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: none; background: transparent; padding: 8px 9px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .bm-item:hover { background: #eef4fb; color: var(--navy); }
+  .bm-item span { font-size: 15px; }
+  .bm-divider { height: 1px; background: var(--border); margin: 7px 4px; }
+  .bm-swatches { display: flex; flex-wrap: wrap; gap: 7px; padding: 4px 8px 6px; }
+  .bm-swatch { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; box-shadow: 0 0 0 1px rgba(0,0,0,0.12) inset; }
+  .bm-swatch.on { border-color: var(--text); }
+  .bm-custom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .bm-custom input[type=color] { width: 40px; height: 26px; border: 1px solid var(--border); border-radius: 6px; padding: 0; cursor: pointer; background: white; }
+  .main-tabs { display: flex; gap: 4px; margin-left: 24px; }
+  .main-tab { padding: 8px 18px; border: none; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); cursor: pointer; font-size: 13px; font-weight: 600; border-radius: 6px 6px 0 0; }
+  .main-tab.active { background: var(--bg); color: var(--navy); }
+  .api-dot { margin-left: 14px; font-size: 12px; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 6px; }
+  .cost-badge { margin-left: auto; background: rgba(255,255,255,0.14); color: white; font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 14px; cursor: pointer; white-space: nowrap; }
+  .cost-badge:hover { background: rgba(255,255,255,0.24); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
+  .dot.ok { background: #4ade80; }
+
+  .tab-page { flex: 1; overflow: hidden; display: none; }
+  .tab-page.active { display: flex; flex-direction: column; }
+
+  .btn { padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
+  .btn-primary { background: var(--navy); color: white; }
+  .btn-primary:hover { background: var(--navy-light); }
+  .btn-outline { background: white; color: var(--navy); border: 1.5px solid var(--navy); }
+  .btn-outline:hover { background: #eef2f9; }
+  .btn-ai { background: linear-gradient(135deg, #6d28d9, #4472C4); color: white; }
+  .btn-ai:hover { opacity: 0.9; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Prospects */
+  .toolbar { padding: 12px 20px; background: white; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .toolbar input[type=search] { padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 220px; }
+  .prospect-list { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .pcard { background: white; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .pcard-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; }
+  .pcard-head:hover { background: #f8fafc; }
+  .pcard-title { font-weight: 700; font-size: 15px; color: var(--navy); }
+  .pcard-sub { font-size: 12px; color: var(--muted); }
+  .pcard-body { border-top: 1px solid var(--border); padding: 14px 16px; display: none; background: #fafbfc; }
+  .pcard.open .pcard-body { display: block; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; background: var(--tag-blue); color: var(--tag-blue-text); white-space: nowrap; }
+  .badge.green { background: #dcfce7; color: #15803d; }
+  .badge.gray { background: #f3f4f6; color: #6b7280; }
+  .badge.purple { background: #ede9fe; color: #6d28d9; }
+  .contact-chip { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 4px 0; font-size: 13px; }
+  .contact-chip a { color: var(--accent); }
+  .research-box { background: white; border: 1px solid #c7d7f0; border-radius: 8px; padding: 12px; margin-top: 10px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+  .pcard-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-shrink: 0; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state h3 { color: var(--navy); margin-bottom: 8px; }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: white; border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .spinner.dark { border-color: rgba(31,56,100,0.3); border-top-color: var(--navy); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal-bg.show { display: flex; }
+  .modal { background: white; border-radius: 12px; max-width: 640px; width: 92%; max-height: 85vh; overflow-y: auto; padding: 22px; }
+  .modal h3 { color: var(--navy); margin-bottom: 14px; }
+  .map-row { display: grid; grid-template-columns: 160px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .map-row label { font-size: 13px; font-weight: 600; }
+  .map-row select, .modal input[type=text], .modal textarea { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 100%; font-family: inherit; }
+  .docx-line { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
+
+  /* Drafter */
+  .step-bar { background: var(--navy-light); display: flex; align-items: center; padding: 0 16px; gap: 2px; overflow-x: auto; flex-shrink: 0; }
+  .step-btn { padding: 8px 12px; border: none; background: transparent; color: rgba(255,255,255,0.7); cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+  .step-btn:hover { color: white; background: rgba(255,255,255,0.1); }
+  .step-btn.active { color: white; border-bottom-color: var(--gold); }
+  .drafter-main { display: grid; grid-template-columns: 280px 1fr 1.2fr; flex: 1; overflow: hidden; }
+  .panel { overflow-y: auto; border-right: 1px solid var(--border); }
+  .panel:last-child { border-right: none; }
+  .panel-header { padding: 11px 16px; background: var(--navy); color: white; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; position: sticky; top: 0; z-index: 10; }
+  .panel-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 11px; }
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--navy); border-bottom: 2px solid var(--navy); padding-bottom: 4px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select, .field textarea { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: inherit; background: white; width: 100%; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(68,114,196,0.15); }
+  .field textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .research-area { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .research-area label { font-size: 11px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; }
+  .research-area textarea { width: 100%; border: none; outline: none; font-size: 13px; font-family: inherit; resize: vertical; min-height: 100px; line-height: 1.6; }
+  .highlight-tip { background: var(--yellow-bg); border-left: 3px solid var(--gold); padding: 8px 10px; border-radius: 4px; font-size: 12px; color: #92400e; line-height: 1.5; }
+  .type-toggle { display: flex; gap: 8px; flex-wrap: wrap; }
+  .type-btn { padding: 5px 14px; border: 1.5px solid var(--border); border-radius: 20px; background: white; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--muted); }
+  .type-btn.active { background: var(--navy); color: white; border-color: var(--navy); }
+  .email-output { border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .email-subject-row { display: flex; align-items: center; background: #f9fafb; border-bottom: 1px solid var(--border); padding: 8px 12px; gap: 8px; }
+  .email-subject-row span { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+  .email-subject-row input { border: none; background: transparent; font-size: 14px; font-weight: 600; flex: 1; outline: none; }
+  .email-body { padding: 14px; min-height: 240px; font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; }
+  .email-body[contenteditable] { outline: none; }
+  .call-script { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; min-height: 180px; font-size: 13.5px; line-height: 1.8; white-space: pre-wrap; }
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .copy-feedback { font-size: 12px; color: var(--green); font-weight: 600; opacity: 0; transition: opacity 0.3s; }
+  .copy-feedback.show { opacity: 1; }
+  .step-desc { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px; font-size: 12px; color: #1e40af; line-height: 1.6; }
+  .ai-status { font-size: 12px; color: #6d28d9; font-weight: 600; display: none; align-items: center; gap: 6px; }
+  .ai-status.show { display: flex; }
+  .attach-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .attach-chip { background: #f0fdf4; border: 1px solid #86efac; color: #15803d; border-radius: 14px; padding: 3px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .attach-chip:hover { background: #dcfce7; }
+
+  /* Settings / Information */
+  .settings-wrap { max-width: 640px; margin: 24px auto; padding: 0 20px 40px; width: 100%; overflow-y: auto; }
+  .info-wrap { max-width: 920px; margin: 20px auto; padding: 0 20px 60px; width: 100%; overflow-y: auto; }
+  .settings-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 16px; }
+  .settings-card h3 { color: var(--navy); margin-bottom: 4px; font-size: 15px; }
+  .settings-card .hint { font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+  .settings-card .field { margin-bottom: 10px; }
+
+  /* Plan editor */
+  .plan-step { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: white; }
+  .plan-step-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; background: #f8fafc; }
+  .plan-step-head:hover { background: #eef2f9; }
+  .plan-step-head .t { font-weight: 700; color: var(--navy); font-size: 14px; }
+  .plan-step-body { display: none; padding: 14px; border-top: 1px solid var(--border); }
+  .plan-step.open .plan-step-body { display: block; }
+  .plan-field { margin-bottom: 10px; }
+  .plan-field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 3px; }
+  .plan-field input, .plan-field textarea, .plan-field select { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: inherit; }
+  .plan-field textarea { min-height: 110px; resize: vertical; line-height: 1.55; font-family: Consolas, monospace; font-size: 12.5px; }
+  .variant-card { border: 1px solid #c7d7f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #fafcff; }
+  .variant-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .placeholder-box { background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; }
+  .placeholder-box code { background: var(--tag-blue); color: var(--tag-blue-text); padding: 1px 6px; border-radius: 4px; font-size: 11.5px; margin-right: 2px; white-space: nowrap; }
+
+  /* Attachment & voice lists */
+  .file-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: white; font-size: 13px; flex-wrap: wrap; }
+  .file-row .fname { font-weight: 600; color: var(--navy); }
+  .file-row .fmeta { font-size: 11.5px; color: var(--muted); }
+  .step-assign { display: flex; gap: 4px; flex-wrap: wrap; }
+  .step-pill { padding: 2px 9px; border-radius: 12px; border: 1px solid var(--border); font-size: 11px; cursor: pointer; background: white; color: var(--muted); }
+  .step-pill.on { background: var(--navy); color: white; border-color: var(--navy); }
+  .voice-sample { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: white; }
+  .voice-sample .vs-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .voice-sample .vs-preview { font-size: 12px; color: var(--muted); line-height: 1.5; max-height: 54px; overflow: hidden; white-space: pre-wrap; }
+
+  /* Pipeline strip & due reminders */
+  .pipeline-strip { padding: 10px 20px; background: white; border-bottom: 1px solid var(--border); display: flex; gap: 8px; overflow-x: auto; align-items: center; flex-shrink: 0; }
+  .due-chips { display: flex; flex-direction: column; gap: 4px; margin-right: 12px; flex-shrink: 0; }
+  .due-chip { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; cursor: pointer; border: 1.5px solid transparent; background: #f3f4f6; white-space: nowrap; }
+  .due-chip:hover { border-color: var(--accent); }
+  .due-chip.on { border-color: var(--navy); background: var(--tag-blue); }
+  .pipe-step { min-width: 78px; border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; text-align: center; cursor: pointer; background: #f8fafc; flex-shrink: 0; }
+  .pipe-step:hover { border-color: var(--accent); }
+  .pipe-step.on { background: var(--navy); border-color: var(--navy); color: white; }
+  .pipe-step.on .pipe-label { color: rgba(255,255,255,0.8); }
+  .pipe-count { font-size: 17px; font-weight: 800; }
+  .pipe-label { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .badge.red { background: #fee2e2; color: #b91c1c; }
+  .badge.orange { background: #ffedd5; color: #c2410c; }
+  .badge.yellow { background: #fef3c7; color: #92400e; }
+
+  /* Lease analysis */
+  .lease-section { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .lease-section h4 { background: var(--navy); color: white; font-size: 12.5px; font-weight: 700; padding: 8px 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .lease-kv { display: grid; grid-template-columns: 200px 1fr; border-top: 1px solid #eef1f5; }
+  .lease-kv:first-of-type { border-top: none; }
+  .lease-kv .k { background: #f8fafc; padding: 8px 12px; font-size: 12.5px; font-weight: 600; color: var(--navy); border-right: 1px solid #eef1f5; }
+  .lease-kv .v { padding: 8px 12px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+  .lease-kv .v.missing { color: #9ca3af; font-style: italic; }
+  .lease-flag { background: #fffbeb; border-left: 3px solid var(--gold); padding: 8px 12px; font-size: 12.5px; color: #92400e; line-height: 1.5; }
+  .lease-lib-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; background: white; }
+  .lease-lib-item .ln { font-weight: 600; color: var(--navy); cursor: pointer; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lease-lib-item .ld { font-size: 11px; color: var(--muted); }
+  .cmp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cmp-table th { background: var(--navy); color: white; padding: 8px 10px; text-align: left; position: sticky; top: 0; z-index: 5; }
+  .cmp-table th.cmp-section, .cmp-table td.cmp-section { background: #e8eef7; color: var(--navy); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+  .cmp-table td { padding: 7px 10px; border-top: 1px solid #eef1f5; vertical-align: top; white-space: pre-wrap; line-height: 1.5; }
+  .cmp-table td.cmp-label { font-weight: 600; color: var(--navy); width: 170px; background: #f8fafc; }
+  .cmp-table tr.diff td.cmp-val { background: #fffbeb; }
+  .cmp-table td.cmp-val.missing { color: #9ca3af; font-style: italic; }
+  .lease-list-item { padding: 8px 12px; border-top: 1px solid #eef1f5; font-size: 13px; line-height: 1.55; }
+  .lease-list-item:first-child { border-top: none; }
+  .lease-list-item .li-title { font-weight: 700; color: var(--navy); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+
+  /* ════════════ POLISH LAYER — refined, app-like feel (overrides base) ════════════ */
+  :root {
+    --shadow-sm: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+    --shadow-md: 0 4px 14px rgba(16,24,40,.09);
+    --shadow-lg: 0 16px 40px rgba(16,24,40,.16);
+  }
+  body { font-family: 'Inter','Segoe UI',system-ui,Arial,sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+         background: radial-gradient(1100px 520px at 82% -8%, #e9f1fb, var(--bg)) fixed; }
+  ::selection { background: #cfe0f3; }
+
+  header { background: linear-gradient(135deg, var(--navy), var(--navy-light)); box-shadow: var(--shadow-md); height: 58px; padding: 0 18px; gap: 16px; z-index: 60; }
+  .brand { border-color: rgba(255,255,255,0.22); }
+  .main-tabs { gap: 6px; margin-left: 18px; }
+  .main-tab { display: flex; align-items: center; gap: 7px; border-radius: 9px; padding: 8px 14px; font-weight: 600;
+              color: rgba(255,255,255,0.82); background: transparent; border-bottom: none; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+  .main-tab:hover { background: rgba(255,255,255,0.14); color: #fff; }
+  .main-tab.active { background: #fff; color: var(--navy); box-shadow: var(--shadow-sm); }
+  .main-tab .ti { font-size: 14px; line-height: 1; }
+
+  .btn { border-radius: 8px; box-shadow: var(--shadow-sm); transition: transform .07s ease, box-shadow .15s ease, background .15s ease, opacity .15s ease, border-color .15s ease; }
+  .btn:hover { box-shadow: var(--shadow-md); }
+  .btn:active { transform: translateY(1px); }
+  .btn-outline { box-shadow: none; }
+  .btn-outline:hover { box-shadow: var(--shadow-sm); }
+  .btn-ai { box-shadow: 0 2px 10px rgba(109,40,217,.32); }
+  .btn-sm { border-radius: 7px; }
+
+  .toolbar, .pipeline-strip { box-shadow: var(--shadow-sm); }
+  .toolbar input[type=search] { border-radius: 8px; }
+
+  .pcard { border-color: #e6eaf1; border-radius: 12px; box-shadow: var(--shadow-sm); transition: box-shadow .16s ease, transform .16s ease; }
+  .pcard:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+  .settings-card { border-color: #e6eaf1; border-radius: 14px; box-shadow: var(--shadow-sm); }
+  .settings-card h3 { font-size: 16px; }
+  .lease-section, .file-row, .voice-sample, .plan-step, .variant-card, .contact-chip, .research-area, .email-output { border-radius: 10px; }
+
+  .field input, .field select, .field textarea,
+  .plan-field input, .plan-field select, .plan-field textarea,
+  .modal input, .modal textarea, .map-row select { border-radius: 8px; }
+
+  .step-desc, .highlight-tip { border-radius: 8px; }
+  .empty-state h3 { font-size: 18px; }
+  .modal { box-shadow: var(--shadow-lg); animation: modalIn .16s ease; }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .brand-menu { top: 60px; box-shadow: var(--shadow-lg); animation: modalIn .14s ease; }
+
+  /* Setup banner */
+  .setup-banner { display: flex; align-items: center; gap: 12px; background: #fff7ed; border-bottom: 1px solid #fed7aa; color: #9a3412; padding: 10px 18px; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .setup-banner.hide { display: none; }
+  .setup-banner .sb-spacer { margin-left: auto; }
+
+  /* Toast notifications */
+  #toastWrap { position: fixed; bottom: 22px; right: 22px; display: flex; flex-direction: column; gap: 10px; z-index: 9999; }
+  .toast { background: #111827; color: #fff; padding: 11px 16px 11px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
+           box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(10px); transition: opacity .2s ease, transform .2s ease; display: flex; align-items: center; gap: 9px; max-width: 360px; }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.success { background: #047857; }
+  .toast.error { background: #b91c1c; }
+  .toast .ti { font-size: 15px; }
+
+  /* Nicer scrollbars (override base) */
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-thumb { background: #c4ccd9; border-radius: 7px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #9fabbd; background-clip: content-box; }
+
+  /* ════════════ DASHBOARD ════════════ */
+  .dash-wrap { max-width: 1120px; margin: 0 auto; padding: 24px 24px 60px; width: 100%; overflow-y: auto; }
+  .dash-hello { font-size: 23px; font-weight: 800; color: var(--navy); }
+  .dash-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 18px 0 24px; }
+  .stat-card { background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; padding: 15px 16px; box-shadow: var(--shadow-sm); cursor: default; transition: box-shadow .15s, transform .15s; }
+  .stat-card.click { cursor: pointer; }
+  .stat-card.click:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .stat-num { font-size: 27px; font-weight: 800; color: var(--navy); line-height: 1.1; }
+  .stat-card.red .stat-num { color: var(--red); }
+  .stat-card.orange .stat-num { color: #c2410c; }
+  .stat-card.green .stat-num { color: var(--green); }
+  .stat-label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; margin-top: 4px; }
+  .dash-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; }
+  .dash-panel { background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow-sm); }
+  .dash-panel h3 { color: var(--navy); font-size: 14.5px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .pipe-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 12.5px; }
+  .pipe-bar-row .pn { width: 92px; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pipe-bar-track { flex: 1; height: 9px; background: #eef2f7; border-radius: 6px; overflow: hidden; }
+  .pipe-bar-fill { height: 100%; background: var(--accent); border-radius: 6px; transition: width .3s ease; }
+  .pipe-bar-row .pc { width: 22px; text-align: right; font-weight: 700; color: var(--muted); }
+  .action-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef1f5; font-size: 13px; }
+  .action-item:first-of-type { border-top: none; }
+  .action-item .ai-name { font-weight: 700; color: var(--navy); }
+  .action-item .ai-meta { font-size: 11.5px; color: var(--muted); }
+  .action-item .sp { margin-left: auto; }
+  .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ════════════ DRAFTER breathing room ════════════ */
+  #tab-drafter .drafter-main { background: #eef1f6; gap: 1px; }
+  #tab-drafter .panel { background: #fff; }
+  #tab-drafter .panel:nth-child(2) { background: #fbfcfe; }
+  #tab-drafter .panel-body { padding: 18px; gap: 14px; }
+  #tab-drafter .research-area, #tab-drafter .email-output, #tab-drafter .call-script { box-shadow: var(--shadow-sm); }
+  #tab-drafter .email-body { min-height: 260px; }
+
+  /* ════════════ LEASE on-screen letterhead (matches Word/PDF abstract) ════════════ */
+  .lease-letterhead { padding: 2px 2px 14px; border-bottom: 3px solid var(--gold); margin-bottom: 16px; }
+  .ll-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .ll-brand { font-size: 20px; font-weight: 800; color: var(--navy); letter-spacing: 3px; }
+  .ll-brand small { font-size: 9px; color: var(--muted); letter-spacing: 2px; font-weight: 700; }
+  .ll-tag { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: 1.5px; white-space: nowrap; }
+  .ll-title { font-size: 19px; font-weight: 800; color: var(--navy); margin-top: 13px; line-height: 1.2; }
+  .ll-parties { font-size: 13px; color: var(--text); margin-top: 4px; }
+  .ll-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .lease-callout { border-left: 4px solid var(--gold); background: #fbfaf4; padding: 11px 14px; border-radius: 0 8px 8px 0; font-size: 13px; line-height: 1.55; margin-bottom: 14px; color: var(--text); }
+  .lease-callout .lc-label { font-weight: 800; color: var(--navy); text-transform: uppercase; font-size: 10px; letter-spacing: .5px; display: block; margin-bottom: 4px; }
+
+  /* ════════════ ACCOUNT chip + TEAM view ════════════ */
+  .acct-chip { margin-left: 12px; background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 14px; padding: 5px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .acct-chip:hover { background: rgba(255,255,255,0.24); }
+  .acct-chip.in { background: #047857; border-color: transparent; }
+  .acct-form .field { margin-bottom: 10px; }
+  .acct-toggle { font-size: 12.5px; color: var(--accent); cursor: pointer; font-weight: 600; }
+  .team-broker { background: #fff; border: 1px solid #e6eaf1; border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm); margin-bottom: 14px; }
+  .team-broker h3 { color: var(--navy); font-size: 15px; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .team-broker .tb-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .team-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #eef1f5; font-size: 13px; }
+  .team-row:first-of-type { border-top: none; }
+  .team-row .tr-co { font-weight: 600; color: var(--navy); }
+  .team-row .sp { margin-left: auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="brand" id="brandBtn" onclick="toggleBrandMenu(event)" title="Menu">
+    <svg class="brand-wave" viewBox="0 0 130 28" aria-hidden="true">
+      <path d="M4 18 C 26 6, 48 6, 65 12 C 82 18, 104 18, 126 8" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-word">STREAM</span>
+    <span class="brand-caret">&#9662;</span>
+  </button>
+
+  <div class="brand-menu" id="brandMenu">
+    <div class="bm-label">Go to</div>
+    <button class="bm-item" onclick="gotoTab('prospects')"><span>&#128202;</span> Prospect Engine</button>
+    <button class="bm-item" onclick="gotoTab('drafter')"><span>&#9997;&#65039;</span> Email Drafter</button>
+    <button class="bm-item" onclick="gotoTab('lease')"><span>&#128196;</span> Lease Analysis</button>
+    <button class="bm-item" onclick="gotoTab('information')"><span>&#128221;</span> Information</button>
+    <button class="bm-item" onclick="gotoTab('settings')"><span>&#9881;&#65039;</span> Settings</button>
+    <div class="bm-divider"></div>
+    <div class="bm-label">Theme color</div>
+    <div class="bm-swatches" id="bmSwatches"></div>
+    <label class="bm-custom">Custom <input type="color" id="brandColorInput" oninput="applyBrand(this.value, true)"></label>
+  </div>
+
+  <div class="main-tabs">
+    <button class="main-tab active" data-tab="dashboard"><span class="ti">&#127968;</span> Home</button>
+    <button class="main-tab" data-tab="prospects"><span class="ti">&#128202;</span> Prospects</button>
+    <button class="main-tab" data-tab="drafter"><span class="ti">&#9997;&#65039;</span> Drafter</button>
+    <button class="main-tab" data-tab="lease"><span class="ti">&#128196;</span> Lease Analysis</button>
+    <button class="main-tab" data-tab="team"><span class="ti">&#128101;</span> Team</button>
+    <button class="main-tab" data-tab="information"><span class="ti">&#128221;</span> Information</button>
+    <button class="main-tab" data-tab="settings"><span class="ti">&#9881;&#65039;</span> Settings</button>
+  </div>
+  <div class="cost-badge" id="costBadge" title="Estimated Claude API spend today — click for a 7-day breakdown" onclick="showCostBreakdown()">Today: $0.00</div>
+  <button class="acct-chip" id="acctChip" onclick="openAccountModal()">Sign in</button>
+  <div class="api-dot"><span class="dot" id="apiDot"></span><span id="apiDotLabel">No API key</span></div>
+</header>
+
+<div class="setup-banner hide" id="setupBanner">
+  <span>&#128075; Welcome! Add your Anthropic API key to turn on research, AI drafts, and lease analysis.</span>
+  <span class="sb-spacer"></span>
+  <button class="btn btn-sm" style="background:#9a3412;color:#fff" onclick="gotoTab('settings')">Open Settings</button>
+  <button class="btn btn-sm btn-outline" onclick="dismissSetupBanner()">Dismiss</button>
+</div>
+
+<!-- ════════════ DASHBOARD TAB ════════════ -->
+<div class="tab-page active" id="tab-dashboard">
+  <div class="dash-wrap" id="dashboardBody"></div>
+</div>
+
+<!-- ════════════ PROSPECTS TAB ════════════ -->
+<div class="tab-page" id="tab-prospects">
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">&#128194; Import File</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.docx,.json" style="display:none" onchange="handleFile(this.files[0]); this.value='';">
+    <button class="btn btn-ai" id="smartBtn" onclick="document.getElementById('smartInput').click()" title="Upload any spreadsheet, Word, PDF, or text file in any layout — AI reads it and extracts the prospects and research automatically">&#10024; Smart Import</button>
+    <input type="file" id="smartInput" accept=".xlsx,.xls,.csv,.docx,.pdf,.txt" style="display:none" onchange="smartImport(this.files[0]); this.value='';">
+    <button class="btn btn-outline" onclick="openAddModal()">+ Add Manually</button>
+    <button class="btn btn-outline" onclick="exportCSV()">&#8595; Export CSV</button>
+    <button class="btn btn-outline" onclick="document.getElementById('researchInput').click()" title="Import a research_output.json produced by the free Python scraper">&#8593; Import Research</button>
+    <input type="file" id="researchInput" accept=".json" style="display:none" onchange="importResearchJSON(this.files[0]); this.value='';">
+    <input type="search" placeholder="Search prospects..." id="searchBox" oninput="renderProspects()">
+    <span style="font-size:12px;color:var(--muted);margin-left:auto" id="countLabel"></span>
+  </div>
+  <div class="pipeline-strip" id="pipelineStrip"></div>
+  <div class="prospect-list" id="prospectList"></div>
+</div>
+
+<!-- ════════════ DRAFTER TAB ════════════ -->
+<div class="tab-page" id="tab-drafter">
+  <div class="step-bar" id="stepBar"></div>
+
+  <div class="drafter-main">
+    <div class="panel">
+      <div class="panel-header">Prospect &amp; Broker Info</div>
+      <div class="panel-body">
+        <div class="field">
+          <label>Load Saved Prospect</label>
+          <select id="prospectPicker" onchange="loadProspectIntoDrafter(this.value)"><option value="">— pick from list —</option></select>
+        </div>
+        <div class="section-label">Contact</div>
+        <div class="field-row">
+          <div class="field"><label>First Name</label><input type="text" id="firstName" oninput="generate()"></div>
+          <div class="field"><label>Last Name</label><input type="text" id="lastName" oninput="generate()"></div>
+        </div>
+        <div class="field"><label>Company Name</label><input type="text" id="companyName" oninput="generate()"></div>
+        <div class="field"><label>Title</label><input type="text" id="contactTitle" oninput="generate()"></div>
+        <div class="field"><label>Email</label><input type="email" id="contactEmail"></div>
+        <div class="field"><label>LinkedIn URL</label><input type="text" id="linkedinUrl"></div>
+        <div class="section-label" style="margin-top:4px">Property Details</div>
+        <div class="field-row">
+          <div class="field"><label>Property Type</label>
+            <select id="propertyType" onchange="generate()">
+              <option value="office">Office</option>
+              <option value="industrial">Industrial</option>
+              <option value="office/industrial">Office/Industrial</option>
+            </select>
+          </div>
+          <div class="field"><label>Submarket</label><input type="text" id="submarket" oninput="generate()"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Est. SF</label><input type="text" id="estSF" oninput="generate()"></div>
+          <div class="field"><label>Lease Expiration</label><input type="text" id="leaseExp" oninput="generate()"></div>
+        </div>
+        <div class="field"><label># Options (submarket steps)</label><input type="text" id="numOptions" oninput="generate()"></div>
+        <div class="section-label" style="margin-top:4px">Your Info</div>
+        <div class="field"><label>Broker Name</label><input type="text" id="brokerName" oninput="generate()"></div>
+        <div class="field"><label>Phone</label><input type="text" id="brokerPhone" oninput="generate()"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">Research &amp; Context</div>
+      <div class="panel-body">
+        <div class="highlight-tip">
+          Paste LinkedIn text and company news below, or load a saved prospect with AI research attached. <strong>✨ AI Draft</strong> uses everything in this panel — plus your writing voice samples from the Information tab.
+        </div>
+        <div class="research-area">
+          <label>LinkedIn Profile &amp; Posts</label>
+          <textarea id="linkedinContext" placeholder="Paste LinkedIn profile text, recent posts, job changes..."></textarea>
+        </div>
+        <div class="research-area">
+          <label>Company News &amp; Other Intel</label>
+          <textarea id="newsContext" placeholder="Recent news, funding, expansions, CoStar data, lease records..."></textarea>
+        </div>
+        <div class="research-area" style="border-color: var(--navy);">
+          <label>&#9889; Personalization Hook</label>
+          <textarea id="hook" placeholder="1-2 sentence company-specific opener (AI Draft can write this for you)" style="min-height:60px;" oninput="generate()"></textarea>
+        </div>
+        <div id="quirkySection" class="research-area" style="display:none;background:#fef9ee;border-color:#fde68a;">
+          <label style="color:#92400e">Quirky Line</label>
+          <select id="quirkyLine" onchange="generate()" style="width:100%;padding:7px 10px;border:1px solid #fde68a;border-radius:6px;font-size:13px;background:white;">
+            <option value="If email persistence were an Olympic sport, I'd at least be in medal contention by now.">Olympic sport analogy</option>
+            <option value="You've proven to be impressively elusive — I'm half tempted to send smoke signals next.">Smoke signals</option>
+            <option value="I know your inbox probably rivals Union Station at rush hour, so I'll keep this short.">Union Station (Denver)</option>
+            <option value="Catching you feels a bit like finding parking in LoDo at 5 p.m. — tricky, but not impossible.">LoDo parking</option>
+            <option value="Your inbox might look like I-70 on a powder day — I'll try to keep this off-ramp clear.">I-70 powder day</option>
+          </select>
+        </div>
+        <div id="costarSection" class="research-area" style="display:none">
+          <label>CoStar Pull — Submarket Options</label>
+          <textarea id="costarData" placeholder="Paste CoStar/Scout Space availability data..." oninput="generate()"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="background:white">
+      <div class="panel-header" id="outputHeader">Drafter</div>
+      <div class="panel-body">
+        <div id="stepDesc" class="step-desc"></div>
+        <div class="type-toggle" id="typeToggle"></div>
+        <div id="outputArea"></div>
+        <div id="attachStrip" class="attach-strip"></div>
+        <div class="action-row">
+          <button class="btn btn-ai" id="aiDraftBtn" onclick="aiDraft()">&#10024; AI Draft</button>
+          <button class="btn btn-primary" onclick="copyOutput()">&#128203; Copy</button>
+          <button class="btn btn-outline" onclick="generate()">Reset to Template</button>
+          <span class="copy-feedback" id="copyFeedback">Copied!</span>
+          <span class="ai-status" id="aiStatus"><span class="spinner dark"></span><span id="aiStatusText">Drafting...</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ LEASE ANALYSIS TAB ════════════ -->
+<div class="tab-page" id="tab-lease">
+  <div class="drafter-main" style="grid-template-columns: 340px 1fr;">
+    <div class="panel">
+      <div class="panel-header">Lease Document</div>
+      <div class="panel-body">
+        <div class="highlight-tip">
+          Upload a commercial lease (PDF or Word). Claude reads the full document and extracts the key business terms a tenant rep needs. Nothing is stored on a server — the file goes straight to the Claude API and the result stays in this browser.
+        </div>
+        <button class="btn btn-primary" onclick="document.getElementById('leaseInput').click()">&#128194; Upload Lease (PDF / DOCX)</button>
+        <input type="file" id="leaseInput" accept=".pdf,.docx,.txt" style="display:none" onchange="loadLeaseFile(this.files[0]); this.value='';">
+        <div id="leaseFileInfo" style="font-size:12.5px;color:var(--muted)"></div>
+
+        <div class="field">
+          <label>Link to Prospect (optional)</label>
+          <select id="leaseProspect"><option value="">— none —</option></select>
+        </div>
+
+        <div class="field">
+          <label>Analysis Model (cost vs. depth)</label>
+          <select id="leaseModelSel" onchange="settings.leaseModel=this.value; saveSettingsStore();">
+            <option value="claude-sonnet-4-6">Sonnet 4.6 — ~$0.10/lease (recommended)</option>
+            <option value="claude-opus-4-8">Opus 4.8 — ~$0.20/lease (max accuracy)</option>
+            <option value="claude-haiku-4-5">Haiku 4.5 — ~$0.04/lease (cheapest)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-ai" id="leaseAnalyzeBtn" onclick="analyzeLease()" disabled>&#10024; Analyze Lease</button>
+        <span class="ai-status" id="leaseStatus"><span class="spinner dark"></span><span id="leaseStatusText">Reading lease...</span></span>
+
+        <div class="section-label" style="margin-top:6px">After analysis</div>
+        <button class="btn btn-outline" onclick="copyLeaseSummary()">&#128203; Copy Summary</button>
+        <button class="btn btn-primary" onclick="exportAbstractWord()">&#128196; Export Abstract (Word)</button>
+        <button class="btn btn-outline" onclick="exportAbstractPDF()">&#128462; Export Abstract (PDF)</button>
+        <button class="btn btn-outline" onclick="saveLeaseToProspect()">&#128190; Save to Prospect Notes</button>
+        <div class="highlight-tip" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">
+          AI extraction is a first pass to speed up your review — always verify dates, dollar figures, and option deadlines against the lease language before advising a client or quoting terms.
+        </div>
+
+        <div class="section-label" style="margin-top:6px">Saved Leases</div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.5">Click a lease to view it. Check two, then <strong>Compare</strong> them side by side.</div>
+        <div id="leaseLibrary"></div>
+        <button class="btn btn-ai" id="compareBtn" onclick="compareLeases()" disabled>&#9878; Compare Selected (0)</button>
+      </div>
+    </div>
+
+    <div class="panel" style="background:white">
+      <div class="panel-header" id="leaseOutHeader">Extracted Lease Terms</div>
+      <div class="panel-body">
+        <div id="leaseResults">
+          <div class="empty-state" style="padding:40px 20px">
+            <h3>No lease analyzed yet</h3>
+            <p>Upload a lease on the left and click <strong>✨ Analyze Lease</strong>.<br>
+            Claude will pull out parties, term &amp; key dates, base rent &amp; escalations,<br>
+            TI allowance, renewal/termination options, and other critical clauses.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ TEAM TAB ════════════ -->
+<div class="tab-page" id="tab-team">
+  <div class="dash-wrap" id="teamBody"></div>
+</div>
+
+<!-- ════════════ INFORMATION TAB ════════════ -->
+<div class="tab-page" id="tab-information">
+  <div class="info-wrap">
+
+    <div class="settings-card">
+      <h3>&#128221; Marketing Plan Editor</h3>
+      <div class="hint">This is YOUR copy of the marketing plan. Edit any step's timing, goal, subject, or message to match how you actually do outreach. Changes apply instantly to the Drafter (template and AI drafts both follow your edits). Use placeholders so each draft fills in prospect details automatically:</div>
+      <div class="placeholder-box">
+        <code>{firstName}</code><code>{lastName}</code><code>{company}</code><code>{title}</code><code>{propType}</code><code>{submarket}</code><code>{estSF}</code><code>{leaseExp}</code><code>{numOptions}</code><code>{brokerName}</code><code>{brokerPhone}</code><code>{hook}</code> personalization hook &nbsp;<code>{quirky}</code> quirky line picker &nbsp;<code>{costar}</code> CoStar data
+      </div>
+      <div id="planEditor"></div>
+      <div class="action-row" style="margin-top:12px">
+        <button class="btn btn-primary" onclick="addPlanStep()">+ Add Step</button>
+        <button class="btn btn-danger" onclick="if(confirm('Replace your customized plan with the original Stream Denver Marketing Program? Your edits will be lost.')){plan=deepCopy(DEFAULT_PLAN);savePlan();renderPlanEditor();buildStepBar();generate();}">Reset to Stream Default</button>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <h3>&#128206; Attachment Library</h3>
+      <div class="hint">Upload the files you send during the program (Stream 1-pager, Strategy Guide, FAQs, submarket reports...). Assign each file to one or more steps — the Drafter then shows a download chip for the right files when you're on that step, so you can grab and attach them in Outlook. Files are stored in this browser.</div>
+      <button class="btn btn-primary btn-sm" onclick="document.getElementById('attachInput').click()">+ Upload Files</button>
+      <input type="file" id="attachInput" multiple style="display:none" onchange="addAttachments(this.files); this.value='';">
+      <span id="attachUsage" style="font-size:12px;color:var(--muted);margin-left:10px"></span>
+      <div id="attachList" style="margin-top:12px"></div>
+    </div>
+
+    <div class="settings-card">
+      <h3>&#127908; Your Writing Voice</h3>
+      <div class="hint">Paste or import emails you've actually sent. When you click ✨ AI Draft, Claude studies these and matches your greetings, phrasing, sentence rhythm, and sign-off — so drafts sound like you, not like a robot. 3–8 varied samples works best. (Tip: remove anything confidential before adding.)</div>
+      <div class="plan-field"><label>Paste a sent email</label>
+        <textarea id="voicePaste" placeholder="Paste the full text of an email you sent (you can include the subject line)..." style="min-height:90px;font-family:inherit;"></textarea>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary btn-sm" onclick="addVoiceFromPaste()">+ Add Sample</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('voiceFileInput').click()">Import .txt / .docx / .eml</button>
+        <input type="file" id="voiceFileInput" multiple accept=".txt,.docx,.eml,.md" style="display:none" onchange="addVoiceFromFiles(this.files); this.value='';">
+        <span id="voiceCount" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div id="voiceList" style="margin-top:12px"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════ SETTINGS TAB ════════════ -->
+<div class="tab-page" id="tab-settings">
+  <div class="settings-wrap">
+    <div class="settings-card">
+      <h3>Anthropic API Key</h3>
+      <div class="hint">Required for AI research and AI drafting. Get a key at <strong>platform.claude.com</strong> (Settings → API Keys). Pay-as-you-go: researching one company costs roughly $0.15–0.50; drafting an email costs a few cents. The key is stored only in this browser, never in the file.</div>
+      <div class="field"><label>API Key</label><input type="password" id="setApiKey" placeholder="sk-ant-..."></div>
+      <div class="field"><label>Drafting Model (emails &amp; scripts)</label>
+        <select id="setModel">
+          <option value="claude-opus-4-8">Claude Opus 4.8 — best quality (recommended)</option>
+          <option value="claude-sonnet-4-6">Claude Sonnet 4.6 — faster, cheaper</option>
+          <option value="claude-haiku-4-5">Claude Haiku 4.5 — cheapest (drafts may be weaker)</option>
+        </select>
+      </div>
+      <div class="field"><label>Research Model (✨ Research — web search)</label>
+        <select id="setResearchModel">
+          <option value="claude-haiku-4-5">Claude Haiku 4.5 — cheapest (~$0.05/company)</option>
+          <option value="claude-sonnet-4-6">Claude Sonnet 4.6 — balanced (~$0.10–0.20, recommended)</option>
+          <option value="claude-opus-4-8">Claude Opus 4.8 — deepest, slowest, priciest</option>
+        </select>
+        <span style="font-size:11.5px;color:var(--muted)">Research runs web searches, so it costs more than drafting. Searches are capped at 5 per company to control cost.</span>
+      </div>
+      <div class="action-row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+        <button class="btn btn-outline" id="testBtn" onclick="testConnection()">Test Connection</button>
+        <span id="testResult" style="font-size:12px;font-weight:600"></span>
+      </div>
+    </div>
+    <div class="settings-card">
+      <h3>&#9729;&#65039; Team Cloud Sync (Supabase)</h3>
+      <div class="hint">Connect a free Supabase project so brokers get real accounts and a manager can see the whole team's pipeline across different computers. Paste your project's URL and <strong>anon public</strong> key below. (The anon key is safe to store in the browser; it is not a secret.) Need to set it up? Open the guide below.</div>
+      <div class="field"><label>Supabase Project URL</label><input type="text" id="setSupaUrl" placeholder="https://xxxxxxxx.supabase.co"></div>
+      <div class="field"><label>Supabase anon public key</label><input type="password" id="setSupaKey" placeholder="eyJ..."></div>
+      <div class="action-row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="saveCloudConfig()">Connect</button>
+        <button class="btn btn-outline" onclick="document.getElementById('supaGuide').style.display = document.getElementById('supaGuide').style.display==='block'?'none':'block'">Setup guide</button>
+        <span id="cloudStatus" style="font-size:12px;font-weight:600"></span>
+      </div>
+      <div id="supaGuide" style="display:none;margin-top:14px;font-size:12.5px;color:var(--text);line-height:1.7;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:14px">
+        <strong>One-time setup (about 5 minutes):</strong>
+        <ol style="margin:8px 0 8px 18px">
+          <li>Go to <strong>supabase.com</strong>, sign up (free), and create a new project. Pick any database password and save it.</li>
+          <li>In the project: <strong>Project Settings &rarr; API</strong>. Copy the <strong>Project URL</strong> and the <strong>anon public</strong> key into the fields above, then click Connect.</li>
+          <li><strong>Authentication &rarr; Providers &rarr; Email</strong>: turn <em>off</em> "Confirm email" so brokers can sign in immediately (internal tool).</li>
+          <li>Open <strong>SQL Editor</strong>, paste the script below, and click Run. This creates the shared prospects table with security so each broker can only edit their own rows, but the team can all see the pipeline.</li>
+        </ol>
+        <pre style="white-space:pre-wrap;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:11.5px;overflow:auto">create table if not exists prospects (
+  id text primary key,
+  owner_id uuid not null default auth.uid() references auth.users on delete cascade,
+  owner_name text,
+  company text,
+  current_step int,
+  status text,
+  data jsonb,
+  updated_at timestamptz default now()
+);
+alter table prospects enable row level security;
+create policy "team can read all"  on prospects for select to authenticated using (true);
+create policy "insert own rows"    on prospects for insert to authenticated with check (owner_id = auth.uid());
+create policy "update own rows"    on prospects for update to authenticated using (owner_id = auth.uid());
+create policy "delete own rows"    on prospects for delete to authenticated using (owner_id = auth.uid());</pre>
+        <div style="margin-top:8px">Then use the <strong>Sign in</strong> button (top-right) to create each broker's account. Everyone uses this same file with the same URL/key.</div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <h3>Broker Info</h3>
+      <div class="hint">Used to sign generated emails and call scripts.</div>
+      <div class="field"><label>Name</label><input type="text" id="setBrokerName"></div>
+      <div class="field"><label>Phone</label><input type="text" id="setBrokerPhone"></div>
+      <div class="field"><label>Email</label><input type="text" id="setBrokerEmail"></div>
+      <div class="action-row" style="margin-top:10px"><button class="btn btn-primary" onclick="saveSettings()">Save</button></div>
+    </div>
+    <div class="settings-card">
+      <h3>Data</h3>
+      <div class="hint">Prospects, plan edits, attachments, and voice samples live in this browser only. Export prospects regularly and paste into the shared Excel tracker on OneDrive.</div>
+      <div class="action-row">
+        <button class="btn btn-outline" onclick="exportCSV()">Export Prospects CSV</button>
+        <button class="btn btn-danger" onclick="clearAllProspects()">Clear All Prospects</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ MODALS ════════════ -->
+<div class="modal-bg" id="mapModal">
+  <div class="modal">
+    <h3>Map Columns</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Match your file's columns to prospect fields. Fields left as "— skip —" are ignored.</p>
+    <div id="mapRows"></div>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn btn-primary" onclick="confirmMapping()">Import</button>
+      <button class="btn btn-outline" onclick="closeModal('mapModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="docxModal">
+  <div class="modal">
+    <h3>Select Companies to Import</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Found these lines in the document. Check the ones that are company names.</p>
+    <div id="docxLines" style="max-height:380px;overflow-y:auto"></div>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn btn-primary" onclick="confirmDocxImport()">Import Checked</button>
+      <button class="btn btn-outline" onclick="document.querySelectorAll('#docxLines input').forEach(c=>c.checked=true)">Check All</button>
+      <button class="btn btn-outline" onclick="closeModal('docxModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="accountModal">
+  <div class="modal" style="max-width:440px">
+    <h3 id="acctModalTitle">Broker Account</h3>
+    <div id="accountModalBody"></div>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn btn-outline" onclick="closeModal('accountModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h3>Add Prospect</h3>
+    <div class="map-row"><label>Company *</label><input type="text" id="addCompany"></div>
+    <div class="map-row"><label>Contact First</label><input type="text" id="addFirst"></div>
+    <div class="map-row"><label>Contact Last</label><input type="text" id="addLast"></div>
+    <div class="map-row"><label>Title</label><input type="text" id="addTitle"></div>
+    <div class="map-row"><label>Email</label><input type="text" id="addEmail"></div>
+    <div class="map-row"><label>LinkedIn URL</label><input type="text" id="addLinkedin"></div>
+    <div class="map-row"><label>Submarket</label><input type="text" id="addSubmarket"></div>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn btn-primary" onclick="confirmAdd()">Add</button>
+      <button class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap"></div>
+
+<script type="module">
+  import Anthropic from "https://esm.run/@anthropic-ai/sdk";
+  window.AnthropicSDK = Anthropic;
+  try {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    window.supabaseCreateClient = createClient;
+  } catch (e) { console.warn('Supabase client failed to load', e); }
+  window.dispatchEvent(new Event('libs-ready'));
+</script>
+
+<script>
+/* ═══════════════════════ DEFAULT MARKETING PLAN ═══════════════════════ */
+const DEFAULT_PLAN = [
+ { id:'s0', label:'Step 0 · Intro', badge:'Day 1', gapDays:0,
+   desc:'Goal: Get past spam filters with a short, personalized intro. Mention something company-specific. No attachments.',
+   variants:[ { name:'Email', kind:'email', subject:'Worth discussing?', body:
+`Hi {firstName},
+
+I'm {brokerName} with Stream Realty Partners' tenant-rep team. We work exclusively for tenants, helping with relocations, renewals, right-sizing, and other real estate decisions.
+
+{hook}
+
+Most companies don't realize how much having a dedicated expert can strengthen negotiations, uncover opportunities, and prevent costly missteps. Even if nothing is urgent, a brief conversation can provide insight you might not otherwise see — are you open to a quick call?
+
+{brokerName}` } ] },
+
+ { id:'s1', label:'Step 1 · Services', badge:'Day 7', gapDays:6,
+   desc:'Reply to your Step 0 thread. Attach the Stream 1-pager. Outline value to corporate tenants.',
+   variants:[ { name:'Email', kind:'email', subject:'Re: Worth discussing?', body:
+`Hi {firstName},
+
+Following up on my email last week, I wanted to share some additional information on who we are and the value we provide to corporate tenants in their real estate transactions.
+
+I'm attaching a brochure that outlines our services and how we can help you find cost savings in your real estate strategy. Let's connect soon to discuss further.
+
+Thank you,
+{brokerName}` } ] },
+
+ { id:'s2', label:'Step 2 · Call', badge:'Day 9-11', gapDays:3,
+   desc:'Voicemail: Reference the info you sent. We help companies lease, buy, sell, build.',
+   variants:[ { name:'Call Script', kind:'script', subject:'', body:
+`{firstName}, hi this is {brokerName} from Stream — we're a commercial real estate brokerage firm here in the Denver area and I wanted to make sure you had gotten the info we sent your way highlighting our tenant rep platform and capabilities.
+
+To keep things short, we help companies lease, buy, sell, and build their {propType} facilities. Think lease renewals, relocation projects, expansions/consolidations, and subleasing.
+
+I'm not sure if real estate is a priority for {company} right now, but we'd love to be a resource when this becomes more top of mind for you. Again, {brokerName} at Stream — {brokerPhone}.` } ] },
+
+ { id:'s3', label:'Step 3 · Double Tap', badge:'Day 18-19', gapDays:8,
+   desc:'Day 18: Email about meaningful value mid-lease. Day 19: Call referencing that email. Most tenant-favorable market in 30+ years.',
+   variants:[
+    { name:'Email', kind:'email', subject:'Meaningful value in your {propType} lease', body:
+`Hey {firstName} — Even if you're not actively in the market, or have a lease expiration right around the corner, there's likely meaningful value we can create within your current lease — whether that's in flexibility, cost savings, or positioning your next move.
+
+Especially in this current market, we're seeing some of the most tenant-favorable conditions in decades, and there are a number of ways to take advantage — from restructuring and early renewals to using market data to improve terms.
+
+At Stream, my team specializes in representing tenants and our role is to help make sure your business drives your real estate decisions, not the other way around! I'd love to share more and will plan to give you a call tomorrow — hopefully I'll catch you when you have a minute to chat.
+
+{brokerName}` },
+    { name:'Call Script', kind:'script', subject:'', body:
+`{firstName}, hey — this is {brokerName} from Stream. I sent an email over yesterday about how tenants can find meaningful value in their leases right now — even mid-term. I mentioned I'd give you a call today as well, so wanted to follow up there!
+
+I'm not sure where you are in your lease right now, but we're in one of the most tenant-favorable markets we've seen in over 30 years and we're actively negotiating some really creative opportunities for renewals, restructures, and even early renegotiations.
+
+I'd love to share more on how we're doing this! My number is {brokerPhone} and again, this is {brokerName} with Stream.` } ] },
+
+ { id:'s4', label:'Step 4 · LinkedIn', badge:'Day 23', gapDays:5,
+   desc:'Send connection request (no message). After acceptance, wait 1 full day then send the welcome message. Follow company page and engage with posts.',
+   variants:[
+    { name:'Connection Note', kind:'script', subject:'', body:'(Send with no message attached — just the standard connection request)' },
+    { name:'Post-Accept Message', kind:'script', subject:'', body:'{firstName} — great to connect, I look forward to keeping in touch here!' } ] },
+
+ { id:'s5', label:'Step 5 · Market Call', badge:'Day 25', gapDays:2,
+   desc:'Call about current market conditions and aggressive concessions. Follow-up email subject: "voicemail".',
+   variants:[
+    { name:'Call Script', kind:'script', subject:'', body:
+`{firstName}, hi this is {brokerName} from Stream — I've been sending some emails your way on the work I do in the real estate world helping companies with their corporate leasing and on the strategy/negotiation side of transactions.
+
+And I'm not sure if it's on the radar right now, but given the current state of the market, I figured a conversation might make sense soon. We're achieving aggressive concessions for tenants that are looking at relocating or restructuring their leases.
+
+So if it makes sense to connect at all, I'd love to share more — hopefully we can chat soon. Again, {brokerName} at Stream Realty — {brokerPhone}.` },
+    { name:'Follow-up Email', kind:'email', subject:'voicemail', body:
+`{firstName} — just left you a voicemail and wanted to send my contact info so you have it as well. Looking forward to connecting on your {propType} lease soon.
+
+{brokerName}
+{brokerPhone}` } ] },
+
+ { id:'s6', label:'Step 6 · Quirky', badge:'Day 31', gapDays:6,
+   desc:'Lighthearted persistence email with a Denver-specific quirky line. Ask if wrong person or wrong time.',
+   variants:[ { name:'Email', kind:'email', subject:'Have I missed the mark?', body:
+`{firstName} —
+
+{quirky}
+
+I'm assuming it's either not the right time or I've got the wrong person. Mind telling me if that's the case? I hope you can at least appreciate the persistence!
+
+Enjoy your week,
+{brokerName}` } ] },
+
+ { id:'s7', label:'Step 7 · Submarket', badge:'Day 37', gapDays:6,
+   desc:'CoStar submarket availability snapshot showing tenant leverage. Call follows up on the email. Requires CoStar pull (3-5k / 5-10k / 10-20k / 20k+ SF).',
+   variants:[
+    { name:'Email', kind:'email', subject:'Curious?', body:
+`{firstName} — here's a snapshot of availability around your facility in {submarket}.
+
+{costar}
+
+This is what leverage looks like in a tenant's market: high availability, lower cost/SF, more concessions — tenants have the upper hand right now.
+
+Thanks,
+{brokerName}` },
+    { name:'Call Script', kind:'script', subject:'', body:
+`Hi {firstName}, it's {brokerName} from Stream. Curious if you had a chance to take a look at those {propType}/sublease options I sent over the other day.
+
+Lots of relocation options worth considering, and it's worth noting that most direct new lease options are having to compete against discounted sublease vacancies right now. Regardless of where you are in your lease, I figured you might like to see what's out there and how far your dollar goes in today's market.
+
+Let me know if you have any questions — {brokerName}, {brokerPhone}.` } ] },
+
+ { id:'s8', label:'Step 8 · Redirect', badge:'Day 50', gapDays:13,
+   desc:'Check if wrong person or wrong priority. Ask to be redirected to the right contact, or get a lease expiration date.',
+   variants:[ { name:'Email', kind:'email', subject:'Right direction?', body:
+`Hey {firstName} — it sounds like the {propType} lease isn't a priority right now, or maybe not something that you handle for {company}?
+
+If that's the case, or if there's someone more appropriate that I should reach out to instead, please feel free to point me in the right direction and I can reach out more directly — or circle back when it is a priority.
+
+Thanks,
+{brokerName}` } ] },
+
+ { id:'s9', label:'Step 9 · For Your Files', badge:'Day 57', gapDays:7,
+   desc:'Final step email with attachments: Stream 1-pager, Strategy Guide, FAQs. Be the last email they find when searching "Stream" a year from now.',
+   variants:[ { name:'Email', kind:'email', subject:'For your files', body:
+`{firstName} — sounds like real estate isn't a top priority right now, no worries!
+
+At some point, I'm sure the {propType} space will be top of mind, so I want to pass along some resources (attached) that will be helpful no matter where you are in your lease/search process. And if I can ever be a resource, feel free to reach out.
+
+{brokerName}` } ] },
+
+ { id:'s10', label:'Step 10 · Quarterly', badge:'Ongoing', gapDays:90,
+   desc:'Quarterly touchpoint with market data and relevant news. Keep top of mind long-term.',
+   variants:[
+    { name:'Call Script', kind:'script', subject:'', body:
+`Hi {firstName}, it's {brokerName} from Stream — just wanted to check in and pass along a quick market update.
+
+[Share 1-2 relevant data points: concession trends, submarket vacancy, notable lease comps.]
+
+Wanted to stay on your radar for when {company}'s real estate needs move up the priority list. Happy to connect whenever the timing is right.
+
+Again, {brokerName} — {brokerPhone}.` },
+    { name:'Email', kind:'email', subject:'Quick market update', body:
+`Hi {firstName},
+
+Hope things are going well at {company}! Just wanted to pass along a quick update on the Denver {propType} market.
+
+[Insert 1-2 relevant market data points — concession trends, vacancy rates, notable deals in {submarket}.]
+
+Wanted to stay on your radar. Happy to connect whenever timing is right for {company}.
+
+{brokerName}
+{brokerPhone}` } ] },
+
+ { id:'sc', label:'Custom · Stopping By', badge:'Any time', gapDays:7, offCycle:true,
+   desc:'Mention touring commercial space nearby and offer to drop by. Very effective for setting impromptu meetings the following week.',
+   variants:[ { name:'Email', kind:'email', subject:'Stopping By', body:
+`Hi {firstName},
+
+We'll be near your office later this week touring commercial space and thought we'd drop by to say a quick hello. No specific agenda — just want to help put a face to the name. Does that work for you?
+
+Best,
+{brokerName}` } ] },
+];
+
+/* ═══════════════════════ STATE ═══════════════════════ */
+const F = id => document.getElementById(id);
+function deepCopy(o){ return JSON.parse(JSON.stringify(o)); }
+let prospects = JSON.parse(localStorage.getItem('spe_prospects') || '[]');
+let settings  = JSON.parse(localStorage.getItem('spe_settings')  || '{}');
+let plan      = JSON.parse(localStorage.getItem('spe_plan')      || 'null') || deepCopy(DEFAULT_PLAN);
+let voice     = JSON.parse(localStorage.getItem('spe_voice')     || '[]');
+let attachments = [];   // loaded from IndexedDB
+let currentStepIdx = 0, currentType = 0;
+let pendingRows = null, pendingHeaders = null;
+let stepFilter = null, dueFilter = null;
+let supa = null, currentUser = null, _cloudInited = false, _syncTimer = null;
+
+// migrations for data saved by earlier versions
+plan.forEach(s => {
+  if (s.gapDays === undefined) { const d = DEFAULT_PLAN.find(x => x.id === s.id); s.gapDays = d ? (d.gapDays ?? 7) : 7; }
+  if (s.id === 'sc' && s.offCycle === undefined) s.offCycle = true;
+});
+prospects.forEach(p => { if (!p.nextDue) p.nextDue = todayISO(); });
+
+function saveProspectsLocal(){ localStorage.setItem('spe_prospects', JSON.stringify(prospects)); refreshProspectPicker(); }
+function saveProspects(){ saveProspectsLocal(); if (currentUser) syncAllProspects(); }
+function saveSettingsStore(){ localStorage.setItem('spe_settings', JSON.stringify(settings)); }
+function savePlan(){ localStorage.setItem('spe_plan', JSON.stringify(plan)); }
+function saveVoice(){ localStorage.setItem('spe_voice', JSON.stringify(voice)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// Strip em/en dashes from outreach copy (no em dashes in drafts — a hard rule).
+// A dash before a capitalized word becomes a period (new sentence); otherwise a comma.
+function noEmDash(s){
+  return String(s==null?'':s)
+    .replace(/[ \t]*[—–][ \t]*([A-Z])/g, '. $1')
+    .replace(/[ \t]*[—–][ \t]*/g, ', ')
+    .replace(/ ,/g, ',')
+    .replace(/,\s*,/g, ',')
+    .replace(/,\s*([.!?])/g, '$1')
+    .replace(/\.\s*\./g, '.');
+}
+function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function addDaysISO(days){ const d = new Date(); d.setDate(d.getDate() + days); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function dueInfo(p){
+  if (!p.nextDue) return { cls:'gray', label:'no date', days:null };
+  const days = Math.round((new Date(p.nextDue) - new Date(todayISO())) / 86400000);
+  if (days < 0)   return { cls:'red',    label: Math.abs(days) + 'd overdue', days };
+  if (days === 0) return { cls:'orange', label: 'due today', days };
+  if (days <= 3)  return { cls:'yellow', label: 'due in ' + days + 'd', days };
+  return { cls:'green', label: 'due ' + p.nextDue.slice(5), days };
+}
+
+/* ═══════════════════════ INDEXEDDB (attachments) ═══════════════════════ */
+let db = null;
+function openDB(){
+  return new Promise((res) => {
+    if (!window.indexedDB) return res(null);
+    const r = indexedDB.open('spe_files', 1);
+    r.onupgradeneeded = e => e.target.result.createObjectStore('files', { keyPath: 'id' });
+    r.onsuccess = e => { db = e.target.result; res(db); };
+    r.onerror = () => res(null);
+  });
+}
+function idbPut(rec){ return new Promise((res,rej)=>{ if(!db) return rej(new Error('Attachment storage unavailable in this browser.')); const tx=db.transaction('files','readwrite'); tx.objectStore('files').put(rec); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+function idbAll(){ return new Promise((res)=>{ if(!db) return res([]); const r=db.transaction('files').objectStore('files').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); }); }
+function idbDelete(id){ return new Promise((res)=>{ if(!db) return res(); const tx=db.transaction('files','readwrite'); tx.objectStore('files').delete(id); tx.oncomplete=()=>res(); tx.onerror=()=>res(); }); }
+
+/* ═══════════════════════ TABS ═══════════════════════ */
+document.querySelectorAll('.main-tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.main-tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab-page').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  F('tab-'+t.dataset.tab).classList.add('active');
+  if (t.dataset.tab === 'dashboard') renderDashboard();
+  if (t.dataset.tab === 'team') renderTeam();
+}));
+function gotoTab(name){ document.querySelector(`.main-tab[data-tab=${name}]`).click(); }
+
+/* ─── Toast notifications ─── */
+function toast(msg, kind){
+  const wrap = F('toastWrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  const icon = kind === 'success' ? '✓' : kind === 'error' ? '⚠' : '';
+  el.innerHTML = (icon ? `<span class="ti">${icon}</span>` : '') + `<span>${esc(msg)}</span>`;
+  wrap.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 250); }, kind === 'error' ? 5200 : 3200);
+}
+
+/* ─── First-run setup banner ─── */
+function renderSetupBanner(){
+  const b = F('setupBanner');
+  if (!b) return;
+  if (effectiveApiKey() || settings.bannerDismissed) b.classList.add('hide');
+  else b.classList.remove('hide');
+}
+function dismissSetupBanner(){ settings.bannerDismissed = true; saveSettingsStore(); renderSetupBanner(); }
+
+/* ═══════════════════════ SETTINGS ═══════════════════════ */
+function loadSettingsUI(){
+  F('setApiKey').value        = settings.apiKey || '';
+  F('setModel').value         = settings.model  || 'claude-opus-4-8';
+  F('setResearchModel').value = settings.researchModel || 'claude-sonnet-4-6';
+  F('setBrokerName').value  = settings.brokerName  || '';
+  F('setBrokerPhone').value = settings.brokerPhone || '';
+  F('setBrokerEmail').value = settings.brokerEmail || '';
+  F('brokerName').value  = settings.brokerName  || '';
+  F('brokerPhone').value = settings.brokerPhone || '';
+  if (F('leaseModelSel')) F('leaseModelSel').value = settings.leaseModel || 'claude-sonnet-4-6';
+  const cc = cloudCfg();
+  if (cc) { F('setSupaUrl').value = cc.url || ''; F('setSupaKey').value = cc.key || ''; }
+  updateApiDot();
+  updateCloudStatus();
+  updateAcctChip();
+}
+function saveSettings(){
+  settings.apiKey        = F('setApiKey').value.trim();
+  settings.model         = F('setModel').value;
+  settings.researchModel = F('setResearchModel').value;
+  settings.brokerName  = F('setBrokerName').value.trim();
+  settings.brokerPhone = F('setBrokerPhone').value.trim();
+  settings.brokerEmail = F('setBrokerEmail').value.trim();
+  saveSettingsStore();
+  F('brokerName').value  = settings.brokerName;
+  F('brokerPhone').value = settings.brokerPhone;
+  updateApiDot();
+  generate();
+  toast('Settings saved', 'success');
+}
+function updateApiDot(){
+  const ok = !!effectiveApiKey();
+  const own = !!(settings.apiKey && settings.apiKey.trim());
+  F('apiDot').className = 'dot' + (ok ? ' ok' : '');
+  F('apiDotLabel').textContent = own ? 'API key set' : (ok ? 'Team API key' : 'No API key');
+  renderSetupBanner();
+}
+
+/* ═══════════════════════ CLAUDE API ═══════════════════════ */
+// Baked-in team Anthropic key so AI features work in every browser without pasting a key.
+// NOTE: this is a real secret and is readable by anyone who opens the file. Set a monthly
+// spend cap in the Anthropic Console and rotate the key if the file ever leaks. A per-browser
+// key entered in Settings overrides this.
+const DEFAULT_API_KEY = "";
+function effectiveApiKey(){ return (settings.apiKey && settings.apiKey.trim()) || DEFAULT_API_KEY; }
+function getClient(){
+  if (!window.AnthropicSDK) { alert('The Anthropic SDK failed to load. Check your internet connection and refresh the page.'); return null; }
+  const key = effectiveApiKey();
+  if (!key) { alert('Add your Anthropic API key in Settings first.'); gotoTab('settings'); return null; }
+  return new window.AnthropicSDK({ apiKey: key, dangerouslyAllowBrowser: true });
+}
+
+// $ per 1M tokens (input, output). Cache read ~0.1x input, cache write ~1.25x input.
+// Web search billed separately at $10 / 1,000 requests.
+const PRICING = {
+  'claude-fable-5':   { in: 10, out: 50 },
+  'claude-opus-4-8':  { in: 5,  out: 25 },
+  'claude-opus-4-7':  { in: 5,  out: 25 },
+  'claude-opus-4-6':  { in: 5,  out: 25 },
+  'claude-sonnet-4-6':{ in: 3,  out: 15 },
+  'claude-haiku-4-5': { in: 1,  out: 5  },
+};
+const WEB_SEARCH_COST = 0.01; // per search request
+
+function costOf(model, usage){
+  if (!usage) return 0;
+  const pr = PRICING[model] || PRICING['claude-opus-4-8'];
+  const tin   = usage.input_tokens || 0;
+  const tout  = usage.output_tokens || 0;
+  const cRead = usage.cache_read_input_tokens || 0;
+  const cWrite= usage.cache_creation_input_tokens || 0;
+  const ws    = (usage.server_tool_use && usage.server_tool_use.web_search_requests) || 0;
+  return (tin*pr.in + tout*pr.out + cRead*pr.in*0.1 + cWrite*pr.in*1.25) / 1e6 + ws*WEB_SEARCH_COST;
+}
+
+function recordCost(amount){
+  if (!amount || amount <= 0) return;
+  const costs = JSON.parse(localStorage.getItem('spe_costs') || '{}');
+  const today = todayISO();
+  costs[today] = (costs[today] || 0) + amount;
+  // keep only the last 60 days
+  const cutoff = addDaysISO(-60);
+  Object.keys(costs).forEach(d => { if (d < cutoff) delete costs[d]; });
+  localStorage.setItem('spe_costs', JSON.stringify(costs));
+  renderCostBadge();
+}
+
+function renderCostBadge(){
+  const costs = JSON.parse(localStorage.getItem('spe_costs') || '{}');
+  const today = costs[todayISO()] || 0;
+  const el = F('costBadge');
+  if (el) el.textContent = 'Today: $' + today.toFixed(2);
+}
+
+function showCostBreakdown(){
+  const costs = JSON.parse(localStorage.getItem('spe_costs') || '{}');
+  const days = [];
+  for (let i = 0; i < 7; i++) { const d = addDaysISO(-i); days.push([d, costs[d] || 0]); }
+  const week = days.reduce((a,[,v])=>a+v, 0);
+  const lines = days.map(([d,v]) => `${d}${d===todayISO()?' (today)':''}:  $${v.toFixed(2)}`).join('\n');
+  alert('Estimated Claude API spend\n(approximate — based on token usage at list prices)\n\n' +
+        lines + '\n\n7-day total:  $' + week.toFixed(2) +
+        '\n\nVerify exact charges at platform.claude.com → Usage.');
+}
+
+async function callClaude(messages, { useWebSearch = false, maxTokens = 8000, model = null, maxUses = 5, maxPauses = 3 } = {}) {
+  const client = getClient();
+  if (!client) throw new Error('no-client');
+  const mdl = model || settings.model || 'claude-opus-4-8';
+  const params = {
+    model: mdl,
+    max_tokens: maxTokens,
+    thinking: { type: 'adaptive' },
+    messages,
+  };
+  // max_uses bounds how many times the server may search — the key cost guardrail,
+  // since each search round re-bills all accumulated results through the model.
+  if (useWebSearch) params.tools = [{ type: 'web_search_20260209', name: 'web_search', max_uses: maxUses }];
+  let spend = 0;
+  let resp = await client.messages.create(params);
+  spend += costOf(mdl, resp.usage);
+  let guard = 0;
+  while (resp.stop_reason === 'pause_turn' && guard < maxPauses) {
+    params.messages = [...params.messages, { role: 'assistant', content: resp.content }];
+    resp = await client.messages.create(params);
+    spend += costOf(mdl, resp.usage);
+    guard++;
+  }
+  recordCost(spend);
+  return resp.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+}
+
+function extractJSON(text){
+  const start = text.indexOf('{');
+  const end   = text.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('No JSON found in response');
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+async function testConnection(){
+  const r = F('testResult');
+  r.style.color = '#6b7280'; r.textContent = 'Testing...';
+  settings.apiKey = F('setApiKey').value.trim();
+  settings.model  = F('setModel').value;
+  saveSettingsStore(); updateApiDot();
+  try {
+    const txt = await callClaude([{ role: 'user', content: 'Reply with the single word: connected' }], { maxTokens: 2000 });
+    r.style.color = '#16a34a'; r.textContent = '✓ ' + (txt.trim().slice(0, 40) || 'Connected');
+  } catch (e) {
+    r.style.color = '#dc2626'; r.textContent = '✗ ' + (e.message || 'Failed');
+  }
+}
+
+/* ═══════════════════════ AI RESEARCH ═══════════════════════ */
+async function researchProspect(id){
+  const p = prospects.find(x => x.id === id);
+  if (!p) return;
+  const btn = document.querySelector(`[data-research="${id}"]`);
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Researching...'; }
+
+  const knownContacts = (p.contacts || []).filter(c => c.first || c.last)
+    .map(c => `${c.first||''} ${c.last||''} (${c.title||'title unknown'})`).join('; ');
+
+  const prompt = `You are researching a company for a commercial real estate tenant-representation team at Stream Realty Partners in Denver, Colorado. The team does cold outreach to companies that lease office or industrial space.
+
+Company to research: "${p.company}"${p.submarket ? ` (likely located in/near ${p.submarket}, Denver metro)` : ' (Denver, Colorado metro area)'}
+${knownContacts ? `Contacts we already have: ${knownContacts}. Verify these and enrich with background/interests; only suggest replacements if these people appear to have left the company.` : 'We have no contacts yet — find up to TWO points of contact.'}
+
+Use web search to find:
+1. Up to TWO points of contact who would influence real estate decisions (e.g., CEO, COO, CFO, VP Operations, Director of Real Estate, Head of Workplace, Office/Facilities Manager). For each: full name, exact title, publicly available LinkedIn profile URL, and any public info about their professional background, recent posts, or interests/hobbies that could personalize an email.
+2. Recent company news from the last ~12 months: funding rounds, hiring, layoffs, expansions, relocations, new products, awards, press.
+3. Real estate signals: current office/warehouse address, approximate headcount or growth, anything suggesting upcoming space needs.
+4. 2-3 specific personalization hooks — short observations a broker could open a cold email with.
+
+SEARCH BUDGET: Use web_search at most 4-5 times total, then stop and return what you have. Do not keep searching for perfection — a few good sources are enough. Prioritize finding the contacts and one or two recent news items.
+
+Only report information you actually found via search — never invent names, URLs, or facts. If you can't find something, say so in the relevant field.
+
+Return ONLY a JSON object (no markdown fences) shaped exactly like:
+{
+  "contacts": [{"first_name":"","last_name":"","title":"","linkedin_url":"","background_and_interests":""}],
+  "company_news": ["..."],
+  "real_estate_signals": ["..."],
+  "personalization_hooks": ["..."],
+  "summary": "2-3 sentence plain-English summary for the broker"
+}`;
+
+  try {
+    const text = await callClaude([{ role: 'user', content: prompt }], {
+      useWebSearch: true,
+      maxTokens: 5000,
+      maxUses: 5,
+      maxPauses: 2,
+      model: settings.researchModel || 'claude-sonnet-4-6',
+    });
+    const data = extractJSON(text);
+    p.research = data;
+    p.researchedAt = new Date().toLocaleDateString();
+    if ((!p.contacts || !p.contacts.some(c => c.first)) && data.contacts && data.contacts.length) {
+      p.contacts = data.contacts.slice(0, 2).map(c => ({
+        first: c.first_name || '', last: c.last_name || '', title: c.title || '',
+        email: '', phone: '', linkedin: c.linkedin_url || ''
+      }));
+    }
+    saveProspects(); renderProspects();
+    const card = document.querySelector(`[data-card="${id}"]`);
+    if (card) card.classList.add('open');
+  } catch (e) {
+    if (e.message !== 'no-client') alert('Research failed: ' + (e.message || e));
+    renderProspects();
+  }
+}
+
+/* ═══════════════════════ AI DRAFT ═══════════════════════ */
+async function aiDraft(){
+  const status = F('aiStatus'); const btn = F('aiDraftBtn');
+  generate(); // build the base template first
+  const subjEl = F('subjectField'); const bodyEl = F('bodyField');
+  const baseSubject = subjEl ? subjEl.value : '';
+  const baseBody    = bodyEl ? (bodyEl.innerText || bodyEl.textContent) : '';
+  const isEmail = !!subjEl;
+
+  const ctx = [];
+  if (F('linkedinContext').value.trim()) ctx.push('LINKEDIN PROFILE / POSTS:\n' + F('linkedinContext').value.trim());
+  if (F('newsContext').value.trim())     ctx.push('COMPANY NEWS / INTEL:\n' + F('newsContext').value.trim());
+  if (F('hook').value.trim())            ctx.push('BROKER-WRITTEN HOOK:\n' + F('hook').value.trim());
+  const pid = F('prospectPicker').value;
+  const p = prospects.find(x => x.id === pid);
+  if (p && p.research) ctx.push('AI RESEARCH FINDINGS:\n' + JSON.stringify(p.research, null, 1));
+
+  const step = plan[currentStepIdx];
+  const stepAttach = attachments.filter(a => (a.stepIds||[]).includes(step.id)).map(a=>a.name);
+
+  // writing voice samples (cap ~9000 chars)
+  let voiceBlock = '';
+  if (voice.length) {
+    let acc = '';
+    for (const s of voice) {
+      if (acc.length > 9000) break;
+      acc += `--- SAMPLE: ${s.label} ---\n${s.text.slice(0, 3000)}\n\n`;
+    }
+    voiceBlock = `\nWRITING VOICE SAMPLES (real emails previously sent by this broker — study and MATCH their greetings, phrasing, sentence length, punctuation habits, and sign-off style; do NOT reuse their content or recipients):\n${acc}`;
+  }
+
+  const prompt = `You are helping a Stream Realty Partners tenant-rep broker in Denver personalize a cold outreach ${isEmail ? 'email' : 'call/voicemail script'}. This is "${step.label}" of their marketing program.
+
+STEP GOAL: ${step.desc}
+
+BASE TEMPLATE (the broker's approved structure — keep its length, intent, and core message):
+${isEmail ? 'Subject: ' + baseSubject + '\n\n' : ''}${baseBody}
+
+PROSPECT: ${F('firstName').value} ${F('lastName').value}, ${F('contactTitle').value || 'title unknown'} at ${F('companyName').value}. Property type: ${F('propertyType').value}. Submarket: ${F('submarket').value || 'unknown'}.
+${stepAttach.length ? `\nATTACHMENTS that will be included with this email: ${stepAttach.join(', ')} — you may reference them naturally (e.g. "I've attached...").` : ''}
+${ctx.length ? '\nRESEARCH CONTEXT:\n' + ctx.join('\n\n') : '\nNo research context provided — improve flow and naturalness only; do not invent facts about the company.'}
+${voiceBlock}
+INSTRUCTIONS:
+- Rewrite the ${isEmail ? 'email' : 'script'} weaving in ONE or TWO specific, true details from the research context (a recent post, news item, or interest). Do not stuff in everything.
+- Never invent facts, names, or numbers not present above.
+- Keep it the same length or shorter than the base template. Cold outreach must be skimmable.
+${voice.length ? '- Match the broker\'s voice from the writing samples — their greetings, rhythm, and sign-off.' : '- Keep the broker\'s casual-professional voice. No buzzwords, no "I hope this finds you well".'}
+- Keep any phone numbers exactly as in the base.
+- STRICT: Do NOT use em dashes (—) or en dashes (–) anywhere. Use commas, periods, or parentheses instead. Never use a dash to join clauses.
+${isEmail ? '- You may adjust the subject line only if the research suggests a clearly better hook; otherwise keep it.' : ''}
+
+Return ONLY a JSON object (no markdown fences): {"subject": "${isEmail ? '...' : ''}", "body": "..."}`;
+
+  btn.disabled = true; status.classList.add('show'); F('aiStatusText').textContent = 'Drafting with Claude...';
+  try {
+    const text = await callClaude([{ role: 'user', content: prompt }], { maxTokens: 4000 });
+    const out = extractJSON(text);
+    if (isEmail && subjEl && out.subject) subjEl.value = noEmDash(out.subject);
+    if (bodyEl && out.body) bodyEl.innerText = noEmDash(out.body);
+  } catch (e) {
+    if (e.message !== 'no-client') alert('AI draft failed: ' + (e.message || e));
+  } finally {
+    btn.disabled = false; status.classList.remove('show');
+  }
+}
+
+/* ═══════════════════════ FILE IMPORT (prospects) ═══════════════════════ */
+function handleFile(file){
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.json')) return importProspectsJSON(file);
+  if (name.endsWith('.docx')) return importDocx(file);
+  if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) return importSheet(file);
+  alert('Unsupported file type. Use .xlsx, .csv, .docx, or a prepared .json');
+}
+
+// Shared: turn an array of loosely-shaped prospect objects into real prospects.
+function addImportedProspects(arr){
+  let added = 0;
+  (arr || []).forEach(it => {
+    if (!it || !it.company) return;
+    const contacts = (it.contacts && it.contacts.length)
+      ? it.contacts.map(c => ({
+          first: c.first || c.first_name || '', last: c.last || c.last_name || '',
+          title: c.title || '', email: c.email || '', phone: c.phone || '',
+          linkedin: c.linkedin || c.linkedin_url || '' }))
+      : [{ first:'', last:'', title:'', email:'', phone:'', linkedin:'' }];
+    const hasResearch = it.research && (
+      (it.research.personalization_hooks && it.research.personalization_hooks.length) ||
+      (it.research.company_news && it.research.company_news.length) ||
+      (it.research.contacts && it.research.contacts.length) ||
+      it.research.summary);
+    prospects.push({
+      id: uid(), company: it.company, contacts,
+      submarket: it.submarket || '', estSF: it.estSF || '', leaseExp: it.leaseExp || '',
+      notes: it.notes || '', propertyType: it.propertyType || 'office',
+      currentStep: it.currentStep || 0, status: it.status || 'New',
+      research: hasResearch ? it.research : null,
+      researchedAt: hasResearch ? (new Date().toLocaleDateString() + ' (imported)') : undefined,
+      addedAt: new Date().toLocaleDateString(), nextDue: todayISO(),
+    });
+    added++;
+  });
+  if (added) { saveProspects(); renderProspects(); renderDashboard(); }
+  return added;
+}
+
+// Import fully-formed prospects from a prepared JSON file.
+function importProspectsJSON(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    let data;
+    try { data = JSON.parse(e.target.result); }
+    catch (err) { return toast('Could not read JSON: ' + err.message, 'error'); }
+    const arr = Array.isArray(data) ? data : (data.prospects || []);
+    if (!arr.length) return toast('No prospects found in that file.', 'error');
+    const n = addImportedProspects(arr);
+    toast('Imported ' + n + ' prospect' + (n===1?'':'s'), 'success');
+    gotoTab('prospects');
+  };
+  reader.readAsText(file);
+}
+
+/* ─── Smart Import: AI reads any file layout and extracts prospects + research ─── */
+const IMPORT_PROMPT = `You are importing a prospect list for a commercial real estate tenant-representation team at Stream Realty Partners (Denver). The file content below may be a spreadsheet, report, or document in ANY layout. Extract every distinct company/prospect.
+
+Return ONLY a JSON array (no markdown fences, no commentary). Each element:
+{
+  "company": "",
+  "submarket": "",
+  "propertyType": "office | industrial | office/industrial",
+  "leaseExp": "",
+  "contacts": [ {"first":"","last":"","title":"","email":"","phone":"","linkedin":""} ],
+  "notes": "",
+  "research": {
+    "contacts": [ {"first_name":"","last_name":"","title":"","linkedin_url":"","background_and_interests":""} ],
+    "company_news": [""],
+    "real_estate_signals": [""],
+    "personalization_hooks": [""],
+    "summary": ""
+  }
+}
+
+Rules:
+- "company" is required; skip rows that are titles, headers, or section banners rather than real companies.
+- A company may have multiple contacts; include all you find for it under one element.
+- Extract only data actually present. NEVER invent names, emails, phone numbers, or facts. Use an empty string for anything missing.
+- If the file has interests, hobbies, education, news, outreach hooks, or owner/background info, put it in "research" and write a one or two sentence "summary". If there is no research-type info, set "research" to null.
+- Do not use em dashes anywhere.`;
+
+function fileToBase64(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => { const b = new Uint8Array(e.target.result); let s=''; const C=0x8000; for (let i=0;i<b.length;i+=C) s+=String.fromCharCode.apply(null,b.subarray(i,i+C)); res(btoa(s)); };
+    r.onerror = () => rej(new Error('Could not read file'));
+    r.readAsArrayBuffer(file);
+  });
+}
+function docxToText(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => mammoth.extractRawText({ arrayBuffer: e.target.result }).then(x => res(x.value)).catch(rej);
+    r.onerror = () => rej(new Error('Could not read file'));
+    r.readAsArrayBuffer(file);
+  });
+}
+function sheetToText(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => { try { const wb = XLSX.read(e.target.result, { type:'array' }); let out=''; wb.SheetNames.forEach(sn => { out += '--- Sheet: ' + sn + ' ---\n' + XLSX.utils.sheet_to_csv(wb.Sheets[sn]) + '\n\n'; }); res(out); } catch (err) { rej(err); } };
+    r.onerror = () => rej(new Error('Could not read file'));
+    r.readAsArrayBuffer(file);
+  });
+}
+function extractJSONArray(text){
+  const s = text.indexOf('['), e = text.lastIndexOf(']');
+  if (s === -1 || e === -1) throw new Error('No JSON array found in the AI response');
+  return JSON.parse(text.slice(s, e + 1));
+}
+
+async function smartImport(file){
+  if (!file) return;
+  if (!effectiveApiKey()) { alert('Add an Anthropic API key in Settings first.'); gotoTab('settings'); return; }
+  const name = file.name.toLowerCase();
+  const btn = F('smartBtn');
+  let userContent;
+  try {
+    if (name.endsWith('.pdf')) {
+      userContent = [{ type:'document', source:{ type:'base64', media_type:'application/pdf', data: await fileToBase64(file) } }, { type:'text', text: IMPORT_PROMPT }];
+    } else if (name.endsWith('.docx')) {
+      userContent = [{ type:'text', text: IMPORT_PROMPT + '\n\n=== FILE CONTENT ===\n' + (await docxToText(file)).slice(0, 200000) }];
+    } else if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) {
+      userContent = [{ type:'text', text: IMPORT_PROMPT + '\n\n=== FILE CONTENT (CSV per sheet) ===\n' + (await sheetToText(file)).slice(0, 200000) }];
+    } else if (name.endsWith('.txt')) {
+      userContent = [{ type:'text', text: IMPORT_PROMPT + '\n\n=== FILE CONTENT ===\n' + (await file.text()).slice(0, 200000) }];
+    } else { return toast('Smart Import supports Excel, CSV, Word, PDF, or text files.', 'error'); }
+  } catch (e) { return toast('Could not read file: ' + (e.message || e), 'error'); }
+
+  if (btn) { btn.disabled = true; }
+  toast('Reading "' + file.name + '" with AI...', 'success');
+  try {
+    const out = await callClaude([{ role:'user', content: userContent }], { maxTokens: 16000, model: settings.leaseModel || 'claude-sonnet-4-6' });
+    const data = extractJSONArray(out);
+    const n = addImportedProspects(data);
+    if (n) { toast('Smart Import added ' + n + ' prospect' + (n===1?'':'s'), 'success'); gotoTab('prospects'); }
+    else toast('No companies found in that file.', 'error');
+  } catch (e) {
+    if (e.message !== 'no-client') toast('Smart Import failed: ' + (e.message || e), 'error');
+  } finally { if (btn) btn.disabled = false; }
+}
+
+function importSheet(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      if (!rows.length) return alert('The file appears to be empty.');
+      pendingHeaders = rows[0].map(h => String(h).trim());
+      pendingRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
+      buildMappingUI();
+      F('mapModal').classList.add('show');
+    } catch (err) { alert('Could not read the file: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+const MAP_FIELDS = [
+  ['company','Company Name *'],['first','Contact First Name'],['last','Contact Last Name'],
+  ['title','Title'],['email','Email'],['phone','Phone'],['linkedin','LinkedIn URL'],
+  ['submarket','Submarket'],['estSF','Est. SF'],['leaseExp','Lease Expiration'],['notes','Notes'],
+];
+const AUTO_GUESS = {
+  company:/company|business|firm|account|organization/i, first:/first|fname/i, last:/last|lname|surname/i,
+  title:/title|role|position/i, email:/e-?mail/i, phone:/phone|mobile|cell/i, linkedin:/linkedin/i,
+  submarket:/submarket|market|area|location/i, estSF:/\bsf\b|sq\.?\s?ft|square/i, leaseExp:/lease|expir/i, notes:/note|comment|intel/i,
+};
+
+function buildMappingUI(){
+  const opts = ['<option value="-1">— skip —</option>']
+    .concat(pendingHeaders.map((h,i)=>`<option value="${i}">${esc(h)||('Column '+(i+1))}</option>`)).join('');
+  F('mapRows').innerHTML = MAP_FIELDS.map(([key,label]) =>
+    `<div class="map-row"><label>${label}</label><select data-map="${key}">${opts}</select></div>`).join('');
+  MAP_FIELDS.forEach(([key])=>{
+    let guess = -1;
+    pendingHeaders.forEach((h,i)=>{ if (guess===-1 && AUTO_GUESS[key] && AUTO_GUESS[key].test(h)) guess = i; });
+    document.querySelector(`[data-map="${key}"]`).value = guess;
+  });
+}
+
+function confirmMapping(){
+  const map = {};
+  document.querySelectorAll('[data-map]').forEach(s => map[s.dataset.map] = parseInt(s.value));
+  if (map.company === -1) return alert('You must map the Company Name column.');
+  let added = 0;
+  pendingRows.forEach(r => {
+    const get = k => map[k] >= 0 ? String(r[map[k]] ?? '').trim() : '';
+    const company = get('company');
+    if (!company) return;
+    prospects.push({
+      id: uid(), company,
+      contacts: [{ first: get('first'), last: get('last'), title: get('title'),
+                   email: get('email'), phone: get('phone'), linkedin: get('linkedin') }],
+      submarket: get('submarket'), estSF: get('estSF'), leaseExp: get('leaseExp'),
+      notes: get('notes'), propertyType: 'office', currentStep: 0, status: 'New',
+      research: null, addedAt: new Date().toLocaleDateString(), nextDue: todayISO(),
+    });
+    added++;
+  });
+  saveProspects(); renderProspects(); closeModal('mapModal');
+  alert(`Imported ${added} prospect${added===1?'':'s'}. Use the ✨ Research button on any of them to find contacts and news.`);
+}
+
+function importDocx(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    mammoth.extractRawText({ arrayBuffer: e.target.result }).then(result => {
+      const lines = result.value.split('\n').map(l => l.replace(/^[•\-\*\d\.\)\s]+/, '').trim())
+        .filter(l => l.length > 1 && l.length < 80);
+      if (!lines.length) return alert('No text lines found in the document.');
+      F('docxLines').innerHTML = lines.map((l,i) =>
+        `<div class="docx-line"><input type="checkbox" id="dx${i}" checked value="${esc(l)}"><label for="dx${i}">${esc(l)}</label></div>`).join('');
+      F('docxModal').classList.add('show');
+    }).catch(err => alert('Could not read the Word document: ' + err.message));
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function confirmDocxImport(){
+  let added = 0;
+  document.querySelectorAll('#docxLines input:checked').forEach(c => {
+    prospects.push({
+      id: uid(), company: c.value, contacts: [{ first:'', last:'', title:'', email:'', phone:'', linkedin:'' }],
+      submarket:'', estSF:'', leaseExp:'', notes:'', propertyType:'office',
+      currentStep: 0, status: 'New', research: null, addedAt: new Date().toLocaleDateString(), nextDue: todayISO(),
+    });
+    added++;
+  });
+  saveProspects(); renderProspects(); closeModal('docxModal');
+  alert(`Imported ${added} compan${added===1?'y':'ies'}. Use ✨ Research to find points of contact for each.`);
+}
+
+function closeModal(id){ F(id).classList.remove('show'); }
+function openAddModal(){ ['addCompany','addFirst','addLast','addTitle','addEmail','addLinkedin','addSubmarket'].forEach(i=>F(i).value=''); F('addModal').classList.add('show'); }
+function confirmAdd(){
+  const company = F('addCompany').value.trim();
+  if (!company) return alert('Company name is required.');
+  prospects.push({
+    id: uid(), company,
+    contacts: [{ first: F('addFirst').value.trim(), last: F('addLast').value.trim(),
+                 title: F('addTitle').value.trim(), email: F('addEmail').value.trim(),
+                 phone: '', linkedin: F('addLinkedin').value.trim() }],
+    submarket: F('addSubmarket').value.trim(), estSF:'', leaseExp:'', notes:'',
+    propertyType: 'office', currentStep: 0, status: 'New', research: null,
+    addedAt: new Date().toLocaleDateString(), nextDue: todayISO(),
+  });
+  saveProspects(); renderProspects(); closeModal('addModal');
+}
+
+/* ═══════════════════════ PROSPECT LIST ═══════════════════════ */
+function renderPipeline(){
+  const active = p => !['Won','Lost'].includes(p.status);
+  const counts = plan.map((s,i) => prospects.filter(p => p.currentStep === i && active(p)).length);
+  const overdue = prospects.filter(p => active(p) && dueInfo(p).days !== null && dueInfo(p).days < 0).length;
+  const today   = prospects.filter(p => active(p) && dueInfo(p).days === 0).length;
+  const week    = prospects.filter(p => active(p) && dueInfo(p).days !== null && dueInfo(p).days > 0 && dueInfo(p).days <= 7).length;
+  F('pipelineStrip').innerHTML =
+    `<div class="due-chips">
+       <span class="due-chip ${dueFilter==='overdue'?'on':''}" onclick="toggleDueFilter('overdue')">🔴 ${overdue} overdue</span>
+       <span class="due-chip ${dueFilter==='today'?'on':''}" onclick="toggleDueFilter('today')">🟠 ${today} due today</span>
+       <span class="due-chip ${dueFilter==='week'?'on':''}" onclick="toggleDueFilter('week')">🟢 ${week} due this week</span>
+     </div>` +
+    plan.map((s,i)=>`<div class="pipe-step ${stepFilter===i?'on':''}" onclick="toggleStepFilter(${i})" title="${esc(s.label)} — click to filter">
+      <div class="pipe-count">${counts[i]}</div><div class="pipe-label">${esc(s.label.split('·')[0].trim())}</div></div>`).join('');
+}
+function toggleStepFilter(i){ stepFilter = (stepFilter === i) ? null : i; renderProspects(); }
+function toggleDueFilter(f){ dueFilter = (dueFilter === f) ? null : f; renderProspects(); }
+
+function renderProspects(){
+  renderPipeline();
+  const q = (F('searchBox').value || '').toLowerCase();
+  let list = prospects.filter(p =>
+    !q || p.company.toLowerCase().includes(q) ||
+    (p.contacts||[]).some(c => (c.first+' '+c.last).toLowerCase().includes(q)));
+  if (stepFilter !== null) list = list.filter(p => p.currentStep === stepFilter);
+  if (dueFilter) list = list.filter(p => {
+    const d = dueInfo(p).days;
+    if (d === null) return false;
+    if (dueFilter === 'overdue') return d < 0;
+    if (dueFilter === 'today')   return d === 0;
+    if (dueFilter === 'week')    return d > 0 && d <= 7;
+    return true;
+  });
+  list = [...list].sort((a,b) => (a.nextDue || '9999') < (b.nextDue || '9999') ? -1 : 1);
+  F('countLabel').textContent = `${list.length} of ${prospects.length} prospects`;
+
+  if (!prospects.length) {
+    F('prospectList').innerHTML = `<div class="empty-state">
+      <h3>No prospects yet</h3>
+      <p>Import an Excel/CSV file or a Word doc with company names,<br>or add a prospect manually.</p></div>`;
+    return;
+  }
+  if (!list.length) {
+    F('prospectList').innerHTML = `<div class="empty-state"><p>No prospects match the current filter — click the highlighted chip above to clear it.</p></div>`;
+    return;
+  }
+
+  F('prospectList').innerHTML = list.map(p => {
+    const c0 = (p.contacts||[])[0] || {};
+    const contactLabel = (c0.first||c0.last) ? `${c0.first} ${c0.last}${c0.title? ' · '+c0.title:''}` : 'No contact yet';
+    const researched = !!p.research;
+    const stepLabel = plan[p.currentStep] ? plan[p.currentStep].label.split('·')[0].trim() : `Step ${p.currentStep}`;
+    return `<div class="pcard" data-card="${p.id}">
+      <div class="pcard-head" onclick="this.parentElement.classList.toggle('open')">
+        <div style="min-width:0">
+          <div class="pcard-title">${esc(p.company)}</div>
+          <div class="pcard-sub">${esc(contactLabel)}${p.submarket? ' · '+esc(p.submarket):''}</div>
+        </div>
+        <span class="badge">${esc(stepLabel)}</span>
+        <span class="badge ${dueInfo(p).cls}">${esc(dueInfo(p).label)}</span>
+        ${researched ? '<span class="badge purple">✨ Researched '+esc(p.researchedAt||'')+'</span>' : '<span class="badge gray">Not researched</span>'}
+        <div class="pcard-actions" onclick="event.stopPropagation()">
+          <button class="btn btn-ai btn-sm" data-research="${p.id}" onclick="researchProspect('${p.id}')">✨ Research</button>
+          <button class="btn btn-primary btn-sm" onclick="draftForProspect('${p.id}')">Draft</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProspect('${p.id}')">✕</button>
+        </div>
+      </div>
+      <div class="pcard-body">${renderProspectBody(p)}</div>
+    </div>`;
+  }).join('');
+}
+
+function deleteProspect(id){
+  const p = prospects.find(x=>x.id===id);
+  if (p && confirm(`Delete ${p.company}?`)) {
+    prospects = prospects.filter(x=>x.id!==id);
+    saveProspects(); renderProspects();
+    if (currentUser && supa) { try { supa.from('prospects').delete().eq('id', id).eq('owner_id', currentUser.id); } catch(e){} }
+  }
+}
+async function clearAllProspects(){
+  if (!confirm('Delete ALL prospects from this browser' + (currentUser ? ' and from your cloud account' : '') + '?')) return;
+  if (currentUser && supa) { try { await supa.from('prospects').delete().eq('owner_id', currentUser.id); } catch(e){} }
+  prospects = []; saveProspectsLocal(); renderProspects(); renderDashboard();
+}
+
+function renderProspectBody(p){
+  let html = '<div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--navy);margin-bottom:4px">Contacts</div>';
+  (p.contacts||[]).filter(c=>c.first||c.last).forEach(c => {
+    html += `<div class="contact-chip"><strong>${esc(c.first)} ${esc(c.last)}</strong>${c.title? ' — '+esc(c.title):''}
+      ${c.email? '<br>📧 '+esc(c.email):''}${c.linkedin? '<br>🔗 <a href="'+(c.linkedin.startsWith('http')?esc(c.linkedin):'https://'+esc(c.linkedin))+'" target="_blank" rel="noopener">'+esc(c.linkedin)+'</a>':''}</div>`;
+  });
+  if (!(p.contacts||[]).some(c=>c.first||c.last)) html += '<div style="font-size:13px;color:var(--muted)">None yet — run ✨ Research to find decision makers.</div>';
+
+  html += `<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label style="font-size:12px;font-weight:600">Current Step:</label>
+    <select onchange="updateStep('${p.id}', this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+      ${plan.map((s,i)=>`<option value="${i}" ${p.currentStep==i?'selected':''}>${esc(s.label)}</option>`).join('')}
+    </select>
+    <label style="font-size:12px;font-weight:600">Status:</label>
+    <select onchange="updateStatus('${p.id}', this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+      ${['New','Active','Paused','Won','Lost','Not Now'].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join('')}
+    </select>
+    <label style="font-size:12px;font-weight:600">Next Action:</label>
+    <input type="date" value="${esc(p.nextDue||'')}" onchange="updateDue('${p.id}', this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+    <button class="btn btn-primary btn-sm" onclick="markDone('${p.id}')" title="Marks the current step complete, advances to the next step, and schedules its due date">✓ Step Done → Schedule Next</button>
+  </div>`;
+
+  if (p.research) {
+    const r = p.research;
+    let rtext = '';
+    if (r.summary) rtext += '📋 SUMMARY\n' + r.summary + '\n\n';
+    if (r.personalization_hooks && r.personalization_hooks.length) rtext += '⚡ PERSONALIZATION HOOKS\n' + r.personalization_hooks.map(h=>'• '+h).join('\n') + '\n\n';
+    if (r.company_news && r.company_news.length) rtext += '📰 COMPANY NEWS\n' + r.company_news.map(n=>'• '+n).join('\n') + '\n\n';
+    if (r.real_estate_signals && r.real_estate_signals.length) rtext += '🏢 REAL ESTATE SIGNALS\n' + r.real_estate_signals.map(s=>'• '+s).join('\n') + '\n\n';
+    if (r.contacts && r.contacts.length) rtext += '👤 CONTACT BACKGROUND\n' + r.contacts.map(c=>`• ${c.first_name} ${c.last_name}: ${c.background_and_interests||'(no background found)'}`).join('\n');
+    html += `<div class="research-box">${esc(rtext.trim())}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">⚠ AI research from public web sources — verify names and LinkedIn URLs before sending.</div>`;
+  }
+  return html;
+}
+
+function updateStep(id, v){ const p = prospects.find(x=>x.id===id); if(p){ p.currentStep = parseInt(v); p.nextDue = todayISO(); saveProspects(); renderProspects(); } }
+function updateStatus(id, v){ const p = prospects.find(x=>x.id===id); if(p){ p.status = v; saveProspects(); renderProspects(); } }
+function updateDue(id, v){ const p = prospects.find(x=>x.id===id); if(p){ p.nextDue = v; saveProspects(); renderProspects(); } }
+
+function markDone(id){
+  const p = prospects.find(x=>x.id===id);
+  if (!p) return;
+  // advance to the next step unless we're at the end of the cycle or the next step is off-cycle (e.g. "Stopping By")
+  if (p.currentStep < plan.length - 1 && !(plan[p.currentStep + 1] && plan[p.currentStep + 1].offCycle)) p.currentStep++;
+  const gap = plan[p.currentStep] ? (plan[p.currentStep].gapDays ?? 7) : 7;
+  p.lastActionAt = todayISO();
+  p.nextDue = addDaysISO(Math.max(gap, 1));
+  if (p.status === 'New') p.status = 'Active';
+  saveProspects(); renderProspects();
+  const card = document.querySelector(`[data-card="${id}"]`);
+  if (card) card.classList.add('open');
+}
+
+function importResearchJSON(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) data = data.results || Object.entries(data).map(([company, r]) => ({ company, ...r }));
+      let merged = 0; const missed = [];
+      data.forEach(r => {
+        if (!r || !r.company) return;
+        const p = prospects.find(x => x.company.toLowerCase().trim() === String(r.company).toLowerCase().trim());
+        if (!p) { missed.push(r.company); return; }
+        p.research = {
+          contacts: r.contacts || [],
+          company_news: r.company_news || [],
+          real_estate_signals: r.real_estate_signals || [],
+          personalization_hooks: r.personalization_hooks || [],
+          summary: r.summary || '',
+        };
+        p.researchedAt = new Date().toLocaleDateString() + ' (scraper)';
+        if (!(p.contacts||[]).some(c => c.first) && p.research.contacts.length) {
+          p.contacts = p.research.contacts.slice(0,2).map(c => ({
+            first: c.first_name||'', last: c.last_name||'', title: c.title||'',
+            email: '', phone: '', linkedin: c.linkedin_url||'' }));
+        }
+        merged++;
+      });
+      saveProspects(); renderProspects();
+      alert(`Merged research into ${merged} prospect(s).` + (missed.length ? `\n\nNo matching prospect found for: ${missed.slice(0,8).join(', ')}${missed.length>8?'…':''}\n(Company names must match exactly — add them as prospects first.)` : ''));
+    } catch (err) { alert('Could not read research file: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+function notifyDue(){
+  try {
+    const n = prospects.filter(p => !['Won','Lost','Paused','Not Now'].includes(p.status) && dueInfo(p).days !== null && dueInfo(p).days <= 0).length;
+    if (!n || !('Notification' in window)) return;
+    const show = () => new Notification('Stream Prospect Engine', { body: n + ' prospect' + (n===1?' is':'s are') + ' due or overdue for outreach' });
+    if (Notification.permission === 'granted') show();
+    else if (Notification.permission === 'default') Notification.requestPermission().then(perm => { if (perm === 'granted') show(); });
+  } catch (e) { /* notifications unavailable on this browser/origin */ }
+}
+
+function draftForProspect(id){
+  gotoTab('drafter');
+  F('prospectPicker').value = id;
+  loadProspectIntoDrafter(id);
+}
+
+function refreshProspectPicker(){
+  const cur = F('prospectPicker').value;
+  F('prospectPicker').innerHTML = '<option value="">— pick from list —</option>' +
+    prospects.map(p=>`<option value="${p.id}">${esc(p.company)}</option>`).join('');
+  if (prospects.some(p=>p.id===cur)) F('prospectPicker').value = cur;
+  refreshLeaseProspectPicker();
+}
+
+function loadProspectIntoDrafter(id){
+  const p = prospects.find(x=>x.id===id);
+  if (!p) return;
+  const c0 = (p.contacts||[])[0] || {};
+  F('firstName').value = c0.first || '';
+  F('lastName').value  = c0.last  || '';
+  F('companyName').value = p.company;
+  F('contactTitle').value = c0.title || '';
+  F('contactEmail').value = c0.email || '';
+  F('linkedinUrl').value  = c0.linkedin || '';
+  F('submarket').value = p.submarket || '';
+  F('estSF').value = p.estSF || '';
+  F('leaseExp').value = p.leaseExp || '';
+  if (p.research) {
+    const r = p.research;
+    F('newsContext').value = [...(r.company_news||[]), ...(r.real_estate_signals||[])].map(x=>'• '+x).join('\n');
+    F('linkedinContext').value = (r.contacts||[]).map(c=>`${c.first_name} ${c.last_name} (${c.title}): ${c.background_and_interests||''}`).join('\n\n');
+    if (r.personalization_hooks && r.personalization_hooks.length) F('hook').value = r.personalization_hooks[0];
+  }
+  generate();
+}
+
+/* ═══════════════════════ CSV EXPORT ═══════════════════════ */
+function exportCSV(){
+  if (!prospects.length) return alert('No prospects to export.');
+  const head = ['Company','Contact First','Contact Last','Title','Email','Phone','LinkedIn','Submarket','Est SF','Lease Exp','Current Step','Status','Next Action Date','Notes','Research Summary'];
+  const lines = [head.join(',')];
+  prospects.forEach(p => {
+    const c0 = (p.contacts||[])[0] || {};
+    const cell = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+    lines.push([p.company, c0.first, c0.last, c0.title, c0.email, c0.phone, c0.linkedin,
+      p.submarket, p.estSF, p.leaseExp, p.currentStep, p.status, p.nextDue || '', p.notes,
+      p.research ? (p.research.summary||'') : ''].map(cell).join(','));
+  });
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'prospects-export.csv';
+  a.click();
+}
+
+/* ═══════════════════════ DRAFTER (data-driven) ═══════════════════════ */
+function buildStepBar(){
+  F('stepBar').innerHTML = plan.map((s,i)=>
+    `<button class="step-btn ${i===currentStepIdx?'active':''}" data-idx="${i}">${esc(s.label)}</button>`).join('');
+  document.querySelectorAll('.step-btn').forEach(btn => btn.addEventListener('click', () => {
+    currentStepIdx = parseInt(btn.dataset.idx); currentType = 0;
+    document.querySelectorAll('.step-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    generate();
+  }));
+}
+
+function fillTemplate(t){
+  const get = (id,fb) => { const el=F(id); const val = el? el.value.trim():''; return val || fb; };
+  const numOpt = get('numOptions','___');
+  const map = {
+    firstName: get('firstName','[First Name]'),
+    lastName:  get('lastName',''),
+    company:   get('companyName','[Company Name]'),
+    title:     get('contactTitle',''),
+    propType:  (F('propertyType').value || 'office'),
+    submarket: get('submarket','your submarket'),
+    estSF:     get('estSF',''),
+    leaseExp:  get('leaseExp','[lease expiration]'),
+    numOptions: numOpt,
+    brokerName:  get('brokerName','[Your Name]'),
+    brokerPhone: get('brokerPhone','[Your Phone]'),
+    hook:   get('hook','[Add a 1-2 sentence company-specific observation — or click ✨ AI Draft.]'),
+    quirky: F('quirkyLine') ? F('quirkyLine').value : '',
+    costar: get('costarData', `Within 1 mile of your current space, there are ${numOpt} options. [Pull specifics from CoStar — attach submarket report.]`),
+  };
+  return String(t||'').replace(/\{(\w+)\}/g, (m,k)=> map[k] !== undefined ? map[k] : m);
+}
+
+function generate(){
+  if (currentStepIdx >= plan.length) currentStepIdx = 0;
+  const step = plan[currentStepIdx];
+  if (!step) return;
+  if (currentType >= step.variants.length) currentType = 0;
+
+  F('outputHeader').innerHTML = `${esc(step.label)} &nbsp;<span class="badge" style="background:rgba(255,255,255,0.2);color:white">${esc(step.badge)}</span>`;
+  F('stepDesc').textContent = step.desc;
+  F('typeToggle').innerHTML = step.variants.map((vr,i)=>
+    `<button class="type-btn ${i===currentType?'active':''}" onclick="currentType=${i};generate()">${esc(vr.name)}</button>`).join('');
+
+  // show quirky/costar panels only when this step's templates use them
+  const allText = step.variants.map(vr=>(vr.subject||'')+' '+vr.body).join(' ');
+  F('quirkySection').style.display = /\{quirky\}/.test(allText) ? 'block' : 'none';
+  F('costarSection').style.display = /\{costar\}/.test(allText) ? 'block' : 'none';
+
+  const variant = step.variants[currentType];
+  if (!variant) { F('outputArea').innerHTML = '<div style="color:var(--muted);font-size:13px">This step has no message variants — add one in the Information tab.</div>'; renderStepAttachments(step); return; }
+
+  const body = noEmDash(fillTemplate(variant.body));
+  if (variant.kind === 'email') {
+    F('outputArea').innerHTML = `<div class="email-output">
+      <div class="email-subject-row"><span>Subject</span><input type="text" id="subjectField" value="${esc(noEmDash(fillTemplate(variant.subject)))}"></div>
+      <div class="email-body" id="bodyField" contenteditable="true">${esc(body)}</div></div>`;
+  } else {
+    F('outputArea').innerHTML = `<div style="margin-bottom:8px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">${esc(variant.name)}</div>
+      <div class="call-script" id="bodyField" contenteditable="true">${esc(body)}</div>`;
+  }
+  renderStepAttachments(step);
+}
+
+function renderStepAttachments(step){
+  const files = attachments.filter(a => (a.stepIds||[]).includes(step.id));
+  F('attachStrip').innerHTML = files.length
+    ? '<span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">📎 Attach:</span>' +
+      files.map(a=>`<span class="attach-chip" onclick="downloadAttachment('${a.id}')" title="Click to download, then attach in Outlook">${esc(a.name)} ⬇</span>`).join('')
+    : '';
+}
+
+function copyOutput(){
+  const s = F('subjectField'), b = F('bodyField');
+  let text = '';
+  if (s) text += `Subject: ${s.value}\n\n`;
+  if (b) text += b.innerText || b.textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    F('copyFeedback').classList.add('show');
+    setTimeout(()=>F('copyFeedback').classList.remove('show'), 2000);
+  });
+}
+
+/* ═══════════════════════ PLAN EDITOR ═══════════════════════ */
+function renderPlanEditor(){
+  F('planEditor').innerHTML = plan.map((s, si) => `
+    <div class="plan-step" data-pstep="${si}">
+      <div class="plan-step-head" onclick="this.parentElement.classList.toggle('open')">
+        <span class="t">${esc(s.label)}</span>
+        <span class="badge">${esc(s.badge)}</span>
+        <span style="margin-left:auto;display:flex;gap:6px" onclick="event.stopPropagation()">
+          <button class="btn btn-outline btn-sm" onclick="movePlanStep(${si},-1)" ${si===0?'disabled':''}>↑</button>
+          <button class="btn btn-outline btn-sm" onclick="movePlanStep(${si},1)" ${si===plan.length-1?'disabled':''}>↓</button>
+          <button class="btn btn-danger btn-sm" onclick="deletePlanStep(${si})">✕</button>
+        </span>
+      </div>
+      <div class="plan-step-body">
+        <div class="field-row" style="margin-bottom:10px;grid-template-columns:2fr 1fr 1fr">
+          <div class="plan-field" style="margin:0"><label>Step Name</label><input type="text" value="${esc(s.label)}" oninput="plan[${si}].label=this.value;planChanged()"></div>
+          <div class="plan-field" style="margin:0"><label>Timing (e.g. Day 7)</label><input type="text" value="${esc(s.badge)}" oninput="plan[${si}].badge=this.value;planChanged()"></div>
+          <div class="plan-field" style="margin:0"><label>Days after prev. step</label><input type="number" min="0" value="${s.gapDays ?? 7}" oninput="plan[${si}].gapDays=parseInt(this.value)||0;planChanged()" title="Used by '✓ Step Done' to schedule the next action date"></div>
+        </div>
+        <div class="plan-field"><label>Goal / Notes (shown in Drafter and used by AI Draft)</label>
+          <textarea style="min-height:55px;font-family:inherit" oninput="plan[${si}].desc=this.value;planChanged()">${esc(s.desc)}</textarea></div>
+        ${s.variants.map((vr, vi) => `
+        <div class="variant-card">
+          <div class="variant-head">
+            <input type="text" value="${esc(vr.name)}" style="width:180px;padding:5px 9px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;font-weight:600" oninput="plan[${si}].variants[${vi}].name=this.value;planChanged()">
+            <select style="padding:5px 9px;border:1px solid var(--border);border-radius:6px;font-size:12.5px" onchange="plan[${si}].variants[${vi}].kind=this.value;planChanged();renderPlanEditor();reopenStep(${si})">
+              <option value="email" ${vr.kind==='email'?'selected':''}>Email (has subject)</option>
+              <option value="script" ${vr.kind==='script'?'selected':''}>Call Script / Note</option>
+            </select>
+            <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="plan[${si}].variants.splice(${vi},1);planChanged();renderPlanEditor();reopenStep(${si})">Remove</button>
+          </div>
+          ${vr.kind==='email' ? `<div class="plan-field"><label>Subject</label><input type="text" value="${esc(vr.subject)}" oninput="plan[${si}].variants[${vi}].subject=this.value;planChanged()"></div>` : ''}
+          <div class="plan-field" style="margin:0"><label>Message Body</label>
+            <textarea oninput="plan[${si}].variants[${vi}].body=this.value;planChanged()">${esc(vr.body)}</textarea></div>
+        </div>`).join('')}
+        <button class="btn btn-outline btn-sm" onclick="plan[${si}].variants.push({name:'New Variant',kind:'email',subject:'',body:''});planChanged();renderPlanEditor();reopenStep(${si})">+ Add Variant (email or call script)</button>
+      </div>
+    </div>`).join('');
+}
+function reopenStep(si){ const el = document.querySelector(`[data-pstep="${si}"]`); if (el) el.classList.add('open'); }
+function planChanged(){ savePlan(); buildStepBar(); generate(); }
+function movePlanStep(si, dir){
+  const ni = si + dir;
+  if (ni < 0 || ni >= plan.length) return;
+  [plan[si], plan[ni]] = [plan[ni], plan[si]];
+  planChanged(); renderPlanEditor();
+}
+function deletePlanStep(si){
+  if (!confirm(`Delete "${plan[si].label}" from your plan?`)) return;
+  plan.splice(si, 1);
+  if (currentStepIdx >= plan.length) currentStepIdx = Math.max(0, plan.length - 1);
+  planChanged(); renderPlanEditor(); renderProspects();
+}
+function addPlanStep(){
+  plan.push({ id: 'u' + uid(), label: 'New Step', badge: 'Day ?', gapDays: 7, desc: 'Describe the goal of this touchpoint.',
+    variants: [{ name: 'Email', kind: 'email', subject: '', body: 'Hi {firstName},\n\n\n\n{brokerName}' }] });
+  planChanged(); renderPlanEditor();
+  const cards = document.querySelectorAll('.plan-step');
+  if (cards.length) cards[cards.length-1].classList.add('open');
+}
+
+/* ═══════════════════════ ATTACHMENT LIBRARY ═══════════════════════ */
+async function addAttachments(fileList){
+  if (!db) { alert('Attachment storage is not available in this browser. Try Chrome or Edge.'); return; }
+  for (const file of fileList) {
+    if (file.size > 25 * 1024 * 1024) { alert(`${file.name} is over 25 MB — skipped.`); continue; }
+    const rec = { id: uid(), name: file.name, mime: file.type, size: file.size, stepIds: [], blob: file, addedAt: new Date().toLocaleDateString() };
+    try { await idbPut(rec); attachments.push(rec); }
+    catch (e) { alert('Could not store ' + file.name + ': ' + e.message); }
+  }
+  renderAttachments(); generate();
+}
+
+function renderAttachments(){
+  const totalMB = (attachments.reduce((a,b)=>a+(b.size||0),0) / 1048576).toFixed(1);
+  F('attachUsage').textContent = attachments.length ? `${attachments.length} file${attachments.length===1?'':'s'} · ${totalMB} MB stored` : '';
+  F('attachList').innerHTML = attachments.length ? attachments.map(a => `
+    <div class="file-row">
+      <div style="min-width:0">
+        <div class="fname">${esc(a.name)}</div>
+        <div class="fmeta">${(a.size/1024).toFixed(0)} KB · added ${esc(a.addedAt||'')}</div>
+      </div>
+      <div class="step-assign" style="margin-left:auto">
+        ${plan.map(s=>`<span class="step-pill ${(a.stepIds||[]).includes(s.id)?'on':''}" onclick="toggleAttachStep('${a.id}','${s.id}')">${esc(s.label.split('·')[0].trim())}</span>`).join('')}
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="downloadAttachment('${a.id}')">⬇</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteAttachment('${a.id}')">✕</button>
+    </div>`).join('')
+    : '<div style="font-size:13px;color:var(--muted)">No files yet. Upload the Stream 1-pager, Strategy Guide, FAQs, etc.</div>';
+}
+
+async function toggleAttachStep(aid, sid){
+  const a = attachments.find(x=>x.id===aid);
+  if (!a) return;
+  a.stepIds = a.stepIds || [];
+  const i = a.stepIds.indexOf(sid);
+  if (i >= 0) a.stepIds.splice(i,1); else a.stepIds.push(sid);
+  try { await idbPut(a); } catch(e) {}
+  renderAttachments(); generate();
+}
+
+function downloadAttachment(id){
+  const a = attachments.find(x=>x.id===id);
+  if (!a || !a.blob) return;
+  const url = URL.createObjectURL(a.blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = a.name; link.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 5000);
+}
+
+async function deleteAttachment(id){
+  const a = attachments.find(x=>x.id===id);
+  if (!a || !confirm(`Delete ${a.name} from the library?`)) return;
+  await idbDelete(id);
+  attachments = attachments.filter(x=>x.id!==id);
+  renderAttachments(); generate();
+}
+
+/* ═══════════════════════ WRITING VOICE ═══════════════════════ */
+function addVoiceFromPaste(){
+  const text = F('voicePaste').value.trim();
+  if (!text) return alert('Paste an email first.');
+  if (text.length < 50) return alert('That sample is very short — paste the full email body for best results.');
+  voice.push({ id: uid(), label: 'Pasted sample ' + (voice.length+1), text });
+  F('voicePaste').value = '';
+  saveVoice(); renderVoice();
+}
+
+function addVoiceFromFiles(fileList){
+  for (const file of fileList) {
+    const name = file.name.toLowerCase();
+    const reader = new FileReader();
+    if (name.endsWith('.docx')) {
+      reader.onload = e => mammoth.extractRawText({ arrayBuffer: e.target.result }).then(r => {
+        if (r.value.trim()) { voice.push({ id: uid(), label: file.name, text: r.value.trim() }); saveVoice(); renderVoice(); }
+      }).catch(err => alert('Could not read ' + file.name + ': ' + err.message));
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = e => {
+        let text = String(e.target.result || '').trim();
+        // light .eml cleanup: drop header lines, keep subject + body
+        if (name.endsWith('.eml')) {
+          const subjMatch = text.match(/^Subject:\s*(.+)$/mi);
+          const bodyStart = text.indexOf('\r\n\r\n') >= 0 ? text.indexOf('\r\n\r\n') : text.indexOf('\n\n');
+          if (bodyStart > 0) text = (subjMatch ? 'Subject: ' + subjMatch[1] + '\n\n' : '') + text.slice(bodyStart).trim();
+        }
+        if (text) { voice.push({ id: uid(), label: file.name, text }); saveVoice(); renderVoice(); }
+      };
+      reader.readAsText(file);
+    }
+  }
+}
+
+function renderVoice(){
+  const total = voice.reduce((a,b)=>a+b.text.length,0);
+  F('voiceCount').textContent = voice.length ? `${voice.length} sample${voice.length===1?'':'s'} · ${(total/1000).toFixed(1)}k characters` : '';
+  F('voiceList').innerHTML = voice.length ? voice.map(s => `
+    <div class="voice-sample">
+      <div class="vs-head">
+        <strong style="font-size:13px;color:var(--navy)">${esc(s.label)}</strong>
+        <span style="font-size:11px;color:var(--muted)">${s.text.length} chars</span>
+        <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="voice=voice.filter(x=>x.id!=='${s.id}');saveVoice();renderVoice()">✕</button>
+      </div>
+      <div class="vs-preview">${esc(s.text.slice(0, 220))}${s.text.length>220?'…':''}</div>
+    </div>`).join('')
+    : '<div style="font-size:13px;color:var(--muted)">No samples yet — AI drafts will use a generic professional voice until you add some.</div>';
+}
+
+/* ═══════════════════════ LEASE ANALYSIS ═══════════════════════ */
+let leaseDoc = null;       // { kind:'pdf'|'text', name, data(base64) | text }
+let leaseResult = null;    // last parsed JSON
+let leases = JSON.parse(localStorage.getItem('spe_leases') || '[]');  // saved analyses
+let compareSel = [];       // ids selected for comparison
+function saveLeases(){ localStorage.setItem('spe_leases', JSON.stringify(leases)); }
+
+// Flatten a lease result into ordered {section,label,value} rows.
+// Single source of truth for the Word abstract, Excel export, and compare view.
+function leaseRows(d){
+  d = d || {};
+  const p=d.parties||{}, t=d.term||{}, br=d.base_rent||{}, oe=d.operating_expenses||{}, ti=d.ti_allowance||{};
+  const rows = [];
+  const norm = v => (v==null || /^not specified$/i.test(String(v).trim())) ? '' : noEmDash(String(v));
+  const R = (section,label,value) => rows.push({ section, label, value: norm(value) });
+  const joinList = (arr, fn) => (arr||[]).map(fn).filter(Boolean).join('\n');
+
+  R('Summary','Summary', d.summary);
+  R('Action Dates','Critical Action Dates', joinList(d.action_dates, a=>`${a.what||''} — ${a.deadline||'Not specified'}${a.why_it_matters?' ('+a.why_it_matters+')':''}`));
+  R('Parties & Premises','Landlord', p.landlord);
+  R('Parties & Premises','Tenant', p.tenant);
+  R('Parties & Premises','Guarantor', p.guarantor);
+  R('Parties & Premises','Premises', p.premises_address);
+  R('Parties & Premises','Suite', p.suite);
+  R('Parties & Premises','Rentable SF', p.rentable_sf);
+  R('Parties & Premises','Property Type', p.property_type);
+  R('Term','Commencement', t.commencement_date);
+  R('Term','Expiration', t.expiration_date);
+  R('Term','Term Length', t.term_length);
+  R('Term','Rent Commencement', t.rent_commencement_date);
+  R('Term','Other Key Dates', joinList(t.key_dates, k=>`${k.label||'Date'}: ${k.date||''}${k.note?' — '+k.note:''}`));
+  R('Base Rent','Starting Rent', br.starting_rent);
+  R('Base Rent','Rent Basis', br.rent_basis);
+  R('Base Rent','Free Rent / Abatement', br.free_rent_abatement);
+  R('Base Rent','Escalations', joinList(br.escalations, e=>`${e.period||''}: ${e.amount||''}${e.note?' ('+e.note+')':''}`));
+  R('TI Allowance','Amount', ti.amount);
+  R('TI Allowance','Per SF', ti.psf);
+  R('TI Allowance','Conditions', ti.conditions);
+  R('TI Allowance','Landlord Work', ti.landlord_work);
+  R('Options','Renewal Options', joinList(d.renewal_options, (r,i)=>`Option ${i+1}: ${r.term||''} | notice: ${r.notice_window||'N/A'} | rent: ${r.rent_determination||'N/A'}${r.note?' | '+r.note:''}`));
+  R('Options','Termination Rights', joinList(d.termination_rights, r=>`${r.type||''} — ${r.trigger||''} | notice: ${r.notice||'N/A'} | fee: ${r.fee||'N/A'}`));
+  R('Options','Other Options', joinList(d.other_options, o=>`${o.type||''}: ${o.summary||''}`));
+  R('Operating Expenses','Structure', oe.structure);
+  R('Operating Expenses','Base Year', oe.base_year);
+  R('Operating Expenses',"Tenant's Share", oe.tenant_share_pct);
+  R('Operating Expenses','Caps', oe.caps);
+  R('Other Terms','Security Deposit', d.security_deposit);
+  R('Other Terms','Permitted Use', d.permitted_use);
+  R('Other Terms','Notable Clauses', joinList(d.broker_notable_clauses, c=>c ? '• '+c : ''));
+  return rows;
+}
+
+function refreshLeaseProspectPicker(){
+  const sel = F('leaseProspect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— none —</option>' +
+    prospects.map(p=>`<option value="${p.id}">${esc(p.company)}</option>`).join('');
+  if (prospects.some(p=>p.id===cur)) sel.value = cur;
+}
+
+function loadLeaseFile(file){
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  F('leaseAnalyzeBtn').disabled = true;
+  if (name.endsWith('.pdf')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      // chunked base64 — a single .reduce/apply over millions of bytes can
+      // freeze the tab or overflow the call stack on multi-MB leases
+      const bytes = new Uint8Array(e.target.result);
+      let binary = '';
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      const b64 = btoa(binary);
+      leaseDoc = { kind: 'pdf', name: file.name, data: b64 };
+      F('leaseFileInfo').textContent = `📄 ${file.name} · ${(file.size/1024).toFixed(0)} KB — ready to analyze`;
+      F('leaseAnalyzeBtn').disabled = false;
+    };
+    reader.onerror = () => alert('Could not read the PDF file.');
+    reader.readAsArrayBuffer(file);
+  } else if (name.endsWith('.docx')) {
+    const reader = new FileReader();
+    reader.onload = e => mammoth.extractRawText({ arrayBuffer: e.target.result }).then(r => {
+      leaseDoc = { kind: 'text', name: file.name, text: r.value };
+      F('leaseFileInfo').textContent = `📄 ${file.name} · ${(r.value.length/1000).toFixed(0)}k chars — ready to analyze`;
+      F('leaseAnalyzeBtn').disabled = false;
+    }).catch(err => alert('Could not read the Word document: ' + err.message));
+    reader.readAsArrayBuffer(file);
+  } else if (name.endsWith('.txt')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      leaseDoc = { kind: 'text', name: file.name, text: String(e.target.result||'') };
+      F('leaseFileInfo').textContent = `📄 ${file.name} — ready to analyze`;
+      F('leaseAnalyzeBtn').disabled = false;
+    };
+    reader.readAsText(file);
+  } else {
+    alert('Unsupported file type. Upload a PDF, DOCX, or TXT lease.');
+  }
+}
+
+const LEASE_PROMPT = `You are a commercial real estate lease analyst supporting a tenant-representation broker at Stream Realty Partners. Carefully read the attached commercial lease and extract the key business terms. Read precisely — do not guess. If a term is not stated in the lease, use the exact string "Not specified" for that field. Quote dollar amounts, dates, and section references exactly as written.
+
+Return ONLY a JSON object (no markdown fences, no commentary) with EXACTLY this shape:
+{
+  "parties": { "landlord": "", "tenant": "", "guarantor": "", "premises_address": "", "suite": "", "rentable_sf": "", "property_type": "" },
+  "term": { "commencement_date": "", "expiration_date": "", "term_length": "", "rent_commencement_date": "", "key_dates": [ {"label":"", "date":"", "note":""} ] },
+  "base_rent": { "starting_rent": "", "rent_basis": "", "escalations": [ {"period":"", "amount":"", "note":""} ], "free_rent_abatement": "" },
+  "operating_expenses": { "structure": "", "base_year": "", "tenant_share_pct": "", "caps": "" },
+  "ti_allowance": { "amount": "", "psf": "", "conditions": "", "landlord_work": "" },
+  "renewal_options": [ {"term":"", "notice_window":"", "rent_determination":"", "note":""} ],
+  "termination_rights": [ {"type":"", "trigger":"", "notice":"", "fee":""} ],
+  "other_options": [ {"type":"", "summary":""} ],
+  "security_deposit": "",
+  "permitted_use": "",
+  "broker_notable_clauses": [ "" ],
+  "action_dates": [ {"what":"", "deadline":"", "why_it_matters":""} ],
+  "summary": "3-4 sentence plain-English summary for the broker"
+}
+
+Field guidance:
+- "key_dates": any critical dates (delivery, possession, etc.) beyond commencement/expiration.
+- "escalations": every scheduled base-rent change (e.g. "Year 2: $X PSF" or "3% annual increase").
+- "other_options": expansion, ROFR/ROFO, contraction, parking, signage, sublease/assignment rights.
+- "broker_notable_clauses": anything unusual or negotiation-relevant (relocation, holdover, exclusivity, co-tenancy, personal guaranty, demolition clause).
+- "action_dates": deadlines the tenant must calendar (renewal/termination notice windows, audit windows, etc.); this is the most important section for the broker.
+
+WRITING STYLE (important): Write like a commercial real estate analyst preparing a lease abstract. Be factual, concise, and professional. Do NOT use em dashes or en dashes anywhere; use commas, periods, or parentheses. Do NOT use hedging or filler ("it appears that", "please note", "essentially", "as an AI"). State terms directly using standard CRE conventions (e.g. "$28.50/SF, NNN", "3.0% annual escalations", "12 months prior written notice"). The summary should read like the opening of a professional abstract: the property and parties, the term, the rent structure, and the one or two most important options or deadlines, in plain declarative sentences.`;
+
+async function analyzeLease(){
+  if (!leaseDoc || (!leaseDoc.data && !leaseDoc.text)) { alert('Upload a lease file first.'); return; }
+  if (!settings.apiKey) { alert('Add your Anthropic API key in Settings first.'); gotoTab('settings'); return; }
+  const btn = F('leaseAnalyzeBtn'), status = F('leaseStatus');
+  btn.disabled = true; status.classList.add('show'); F('leaseStatusText').textContent = 'Reading lease with Claude...';
+  F('leaseResults').innerHTML = '<div class="lease-flag" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;border-radius:8px"><span class="spinner dark"></span> &nbsp;Claude is reading the lease — this usually takes 15–40 seconds for a full document...</div>';
+  let text = '';
+  try {
+    let userContent;
+    if (leaseDoc.kind === 'pdf') {
+      userContent = [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: leaseDoc.data } },
+        { type: 'text', text: LEASE_PROMPT },
+      ];
+    } else {
+      userContent = [{ type: 'text', text: LEASE_PROMPT + '\n\n===== LEASE TEXT =====\n' + leaseDoc.text.slice(0, 600000) }];
+    }
+    text = await callClaude([{ role: 'user', content: userContent }], { maxTokens: 16000, model: settings.leaseModel || 'claude-sonnet-4-6' });
+    if (!text || !text.trim()) throw new Error('Claude returned an empty response. If this is a scanned/image-only PDF, the text cannot be read — see the note below.');
+    leaseResult = extractJSON(text);
+    // save into the library so it can be compared / re-exported later
+    const entry = { id: uid(), name: leaseDoc.name, analyzedAt: new Date().toLocaleDateString(), result: leaseResult };
+    leases.unshift(entry);
+    if (leases.length > 30) leases = leases.slice(0, 30);
+    saveLeases(); renderLeaseLibrary();
+    renderLease(leaseResult);
+  } catch (e) {
+    if (e.message === 'no-client') {
+      F('leaseResults').innerHTML = `<div class="lease-flag" style="border-radius:8px">No API key set. Add your Anthropic API key in the Settings tab, then try again.</div>`;
+    } else {
+      const raw = text && text.trim()
+        ? `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Show what Claude returned</summary><pre style="white-space:pre-wrap;font-size:11.5px;background:#f8fafc;padding:10px;border-radius:6px;margin-top:6px;max-height:280px;overflow:auto">${esc(text.slice(0,4000))}</pre></details>`
+        : '';
+      F('leaseResults').innerHTML =
+        `<div class="lease-flag" style="border-radius:8px"><strong>Analysis failed:</strong> ${esc(e.message||String(e))}</div>
+         <div style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:10px">
+           Common causes:<br>
+           • <strong>Scanned / image-only PDF</strong> — Claude can't read text that's just a picture. Open the PDF and try to highlight text; if you can't, it's scanned. Fix: re-save as a text PDF, or paste the lease text into a .txt file and upload that.<br>
+           • <strong>API key / billing</strong> — confirm <em>Test Connection</em> passes in Settings and your account has credits.<br>
+           • <strong>Very long lease</strong> — try again; if it keeps failing, split it.<br>
+           • <strong>No internet</strong> — the analysis needs a connection to Claude.
+         </div>${raw}`;
+    }
+  } finally {
+    btn.disabled = false; status.classList.remove('show');
+  }
+}
+
+function kv(label, val){
+  const missing = !val || /^not specified$/i.test(String(val).trim());
+  return `<div class="lease-kv"><div class="k">${esc(label)}</div><div class="v ${missing?'missing':''}">${esc(missing?'Not specified':noEmDash(val))}</div></div>`;
+}
+
+function renderLease(d){
+  F('leaseOutHeader').textContent = 'Lease Abstract' + (leaseDoc && leaseDoc.name ? ' · ' + leaseDoc.name : '');
+  const p = d.parties||{}, t = d.term||{}, br = d.base_rent||{}, oe = d.operating_expenses||{}, ti = d.ti_allowance||{};
+  const has = v => v && !/^not specified$/i.test(String(v).trim());
+  const title = has(p.premises_address) ? p.premises_address : (leaseDoc && leaseDoc.name ? leaseDoc.name.replace(/\.[^.]+$/,'') : 'Lease');
+  const pb = [];
+  if (has(p.tenant))      pb.push('<strong>Tenant:</strong> ' + esc(p.tenant));
+  if (has(p.landlord))    pb.push('<strong>Landlord:</strong> ' + esc(p.landlord));
+  if (has(p.rentable_sf)) pb.push('<strong>Size:</strong> ' + esc(p.rentable_sf));
+  const abDate = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+  let h = `<div class="lease-letterhead">
+      <div class="ll-top"><div class="ll-brand">STREAM <small>REALTY PARTNERS</small></div><div class="ll-tag">LEASE ABSTRACT</div></div>
+      <div class="ll-title">${esc(title)}</div>
+      ${pb.length ? `<div class="ll-parties">${pb.join(' &nbsp;&bull;&nbsp; ')}</div>` : ''}
+      <div class="ll-meta">Prepared ${abDate}${settings.brokerName ? ' by ' + esc(settings.brokerName) : ''}, Stream Realty Partners</div>
+    </div>`;
+
+  if (d.summary) h += `<div class="lease-callout"><span class="lc-label">Summary</span>${esc(noEmDash(d.summary))}</div>`;
+
+  if (d.action_dates && d.action_dates.length) {
+    h += `<div class="lease-section"><h4>⏰ Critical Action Dates</h4>` +
+      d.action_dates.map(a=>`<div class="lease-list-item"><span class="li-title">${esc(a.what||'')}</span> — <strong>${esc(a.deadline||'Not specified')}</strong>${a.why_it_matters?'<br><span style="color:var(--muted)">'+esc(a.why_it_matters)+'</span>':''}</div>`).join('') +
+      `</div>`;
+  }
+
+  h += `<div class="lease-section"><h4>Parties &amp; Premises</h4>
+    ${kv('Landlord', p.landlord)}${kv('Tenant', p.tenant)}${kv('Guarantor', p.guarantor)}
+    ${kv('Premises', p.premises_address)}${kv('Suite', p.suite)}${kv('Rentable SF', p.rentable_sf)}${kv('Property Type', p.property_type)}</div>`;
+
+  h += `<div class="lease-section"><h4>Term &amp; Key Dates</h4>
+    ${kv('Commencement', t.commencement_date)}${kv('Expiration', t.expiration_date)}${kv('Term Length', t.term_length)}${kv('Rent Commencement', t.rent_commencement_date)}
+    ${(t.key_dates||[]).map(k=>kv(k.label||'Date', (k.date||'')+(k.note?' — '+k.note:''))).join('')}</div>`;
+
+  h += `<div class="lease-section"><h4>Base Rent &amp; Escalations</h4>
+    ${kv('Starting Rent', br.starting_rent)}${kv('Rent Basis', br.rent_basis)}${kv('Free Rent / Abatement', br.free_rent_abatement)}
+    ${(br.escalations&&br.escalations.length)?br.escalations.map(e=>kv(e.period||'Escalation', (e.amount||'')+(e.note?' — '+e.note:''))).join(''):kv('Escalations','Not specified')}</div>`;
+
+  h += `<div class="lease-section"><h4>TI Allowance</h4>
+    ${kv('Amount', ti.amount)}${kv('Per SF', ti.psf)}${kv('Conditions', ti.conditions)}${kv('Landlord Work', ti.landlord_work)}</div>`;
+
+  if (d.renewal_options && d.renewal_options.length) {
+    h += `<div class="lease-section"><h4>Renewal Options</h4>` +
+      d.renewal_options.map((r,i)=>`<div class="lease-list-item"><span class="li-title">Option ${i+1}: ${esc(r.term||'')}</span><br>
+        Notice window: ${esc(r.notice_window||'Not specified')}<br>Rent: ${esc(r.rent_determination||'Not specified')}${r.note?'<br>'+esc(r.note):''}</div>`).join('') + `</div>`;
+  }
+
+  if (d.termination_rights && d.termination_rights.length) {
+    h += `<div class="lease-section"><h4>Termination Rights</h4>` +
+      d.termination_rights.map(r=>`<div class="lease-list-item"><span class="li-title">${esc(r.type||'')}</span> — ${esc(r.trigger||'')}<br>Notice: ${esc(r.notice||'Not specified')} · Fee: ${esc(r.fee||'Not specified')}</div>`).join('') + `</div>`;
+  }
+
+  if (d.other_options && d.other_options.length) {
+    h += `<div class="lease-section"><h4>Other Options (Expansion / ROFR / Parking / Signage)</h4>` +
+      d.other_options.map(o=>`<div class="lease-list-item"><span class="li-title">${esc(o.type||'')}</span> — ${esc(o.summary||'')}</div>`).join('') + `</div>`;
+  }
+
+  h += `<div class="lease-section"><h4>Operating Expenses</h4>
+    ${kv('Structure', oe.structure)}${kv('Base Year', oe.base_year)}${kv("Tenant's Share", oe.tenant_share_pct)}${kv('Caps', oe.caps)}</div>`;
+
+  h += `<div class="lease-section"><h4>Other Terms</h4>
+    ${kv('Security Deposit', d.security_deposit)}${kv('Permitted Use', d.permitted_use)}</div>`;
+
+  if (d.broker_notable_clauses && d.broker_notable_clauses.length && d.broker_notable_clauses.some(c=>c)) {
+    h += `<div class="lease-section"><h4>⚠ Notable Clauses for Negotiation</h4>` +
+      d.broker_notable_clauses.filter(c=>c).map(c=>`<div class="lease-list-item">${esc(c)}</div>`).join('') + `</div>`;
+  }
+
+  h += `<div class="lease-flag" style="border-radius:8px">⚠ AI-extracted — verify every date, dollar figure, and notice deadline against the lease before advising a client.</div>`;
+  F('leaseResults').innerHTML = h;
+}
+
+function leaseToText(d){
+  if (!d) return '';
+  const L = [];
+  const add = (k,v)=>{ if(v && !/^not specified$/i.test(String(v).trim())) L.push(`${k}: ${v}`); };
+  L.push('LEASE SUMMARY' + (leaseDoc?' — '+leaseDoc.name:'')); L.push('');
+  if (d.summary) { L.push(d.summary); L.push(''); }
+  if (d.action_dates && d.action_dates.length) {
+    L.push('CRITICAL ACTION DATES');
+    d.action_dates.forEach(a=>L.push(`  • ${a.what||''} — ${a.deadline||'Not specified'}${a.why_it_matters?' ('+a.why_it_matters+')':''}`));
+    L.push('');
+  }
+  const p=d.parties||{}, t=d.term||{}, br=d.base_rent||{}, ti=d.ti_allowance||{};
+  L.push('PARTIES & PREMISES'); add('  Landlord',p.landlord); add('  Tenant',p.tenant); add('  Premises',p.premises_address); add('  Suite',p.suite); add('  Rentable SF',p.rentable_sf); L.push('');
+  L.push('TERM'); add('  Commencement',t.commencement_date); add('  Expiration',t.expiration_date); add('  Term Length',t.term_length); L.push('');
+  L.push('BASE RENT'); add('  Starting Rent',br.starting_rent); add('  Free Rent',br.free_rent_abatement);
+  (br.escalations||[]).forEach(e=>L.push(`  Escalation — ${e.period||''}: ${e.amount||''}${e.note?' ('+e.note+')':''}`)); L.push('');
+  L.push('TI ALLOWANCE'); add('  Amount',ti.amount); add('  Per SF',ti.psf); add('  Conditions',ti.conditions); L.push('');
+  if (d.renewal_options && d.renewal_options.length) { L.push('RENEWAL OPTIONS'); d.renewal_options.forEach((r,i)=>L.push(`  Option ${i+1}: ${r.term||''} | notice ${r.notice_window||'N/A'} | rent ${r.rent_determination||'N/A'}`)); L.push(''); }
+  if (d.termination_rights && d.termination_rights.length) { L.push('TERMINATION RIGHTS'); d.termination_rights.forEach(r=>L.push(`  ${r.type||''} — ${r.trigger||''} | notice ${r.notice||'N/A'} | fee ${r.fee||'N/A'}`)); L.push(''); }
+  if (d.other_options && d.other_options.length) { L.push('OTHER OPTIONS'); d.other_options.forEach(o=>L.push(`  ${o.type||''}: ${o.summary||''}`)); L.push(''); }
+  if (d.broker_notable_clauses && d.broker_notable_clauses.some(c=>c)) { L.push('NOTABLE CLAUSES'); d.broker_notable_clauses.filter(c=>c).forEach(c=>L.push('  • '+c)); }
+  return noEmDash(L.join('\n'));
+}
+
+function copyLeaseSummary(){
+  if (!leaseResult) return alert('Analyze a lease first.');
+  navigator.clipboard.writeText(leaseToText(leaseResult)).then(()=>toast('Lease summary copied to clipboard', 'success'));
+}
+
+function saveLeaseToProspect(){
+  if (!leaseResult) return alert('Analyze a lease first.');
+  const pid = F('leaseProspect').value;
+  if (!pid) return alert('Pick a prospect to link this lease to (dropdown on the left).');
+  const p = prospects.find(x=>x.id===pid);
+  if (!p) return;
+  const block = '\n\n===== LEASE ANALYSIS (' + new Date().toLocaleDateString() + ') =====\n' + leaseToText(leaseResult);
+  p.notes = (p.notes || '') + block;
+  // pull lease expiration into the prospect field if we found one
+  const exp = leaseResult.term && leaseResult.term.expiration_date;
+  if (exp && !/^not specified$/i.test(exp) && !p.leaseExp) p.leaseExp = exp;
+  saveProspects(); renderProspects();
+  toast(`Saved to ${p.company}'s notes` + (exp && !/^not specified$/i.test(exp) ? ` · lease exp set to ${exp}` : ''), 'success');
+}
+
+/* ─── Saved-lease library + compare ─── */
+function renderLeaseLibrary(){
+  const lib = F('leaseLibrary');
+  if (!lib) return;
+  lib.innerHTML = leases.length ? leases.map(l => `
+    <div class="lease-lib-item">
+      <input type="checkbox" ${compareSel.includes(l.id)?'checked':''} onchange="toggleCompareSel('${l.id}')">
+      <span class="ln" onclick="viewLease('${l.id}')" title="${esc(l.name)}">${esc(l.name)}</span>
+      <span class="ld">${esc(l.analyzedAt)}</span>
+      <button class="btn btn-danger btn-sm" onclick="deleteLease('${l.id}')">✕</button>
+    </div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted)">No saved leases yet — analyze one above.</div>';
+  const n = compareSel.length;
+  const btn = F('compareBtn');
+  btn.textContent = `⚖ Compare Selected (${n})`;
+  btn.disabled = n !== 2;
+}
+function toggleCompareSel(id){
+  const i = compareSel.indexOf(id);
+  if (i >= 0) compareSel.splice(i,1);
+  else { compareSel.push(id); if (compareSel.length > 2) compareSel.shift(); }
+  renderLeaseLibrary();
+}
+function viewLease(id){
+  const l = leases.find(x=>x.id===id);
+  if (!l) return;
+  leaseResult = l.result;
+  leaseDoc = { name: l.name };
+  renderLease(l.result);
+}
+function deleteLease(id){
+  const l = leases.find(x=>x.id===id);
+  if (!l || !confirm(`Remove "${l.name}" from saved leases?`)) return;
+  leases = leases.filter(x=>x.id!==id);
+  compareSel = compareSel.filter(x=>x!==id);
+  saveLeases(); renderLeaseLibrary();
+}
+
+function compareLeases(){
+  if (compareSel.length !== 2) return;
+  const A = leases.find(x=>x.id===compareSel[0]);
+  const B = leases.find(x=>x.id===compareSel[1]);
+  if (!A || !B) return;
+  const rowsA = leaseRows(A.result), rowsB = leaseRows(B.result);
+  const byKey = r => r.section + '||' + r.label;
+  const mapB = {}; rowsB.forEach(r => mapB[byKey(r)] = r.value);
+
+  let lastSection = '';
+  let body = '';
+  rowsA.forEach(r => {
+    if (r.section !== lastSection) {
+      body += `<tr><td class="cmp-section" colspan="3">${esc(r.section)}</td></tr>`;
+      lastSection = r.section;
+    }
+    const vA = r.value, vB = mapB[byKey(r)] || '';
+    const diff = vA.trim() !== vB.trim();
+    body += `<tr class="${diff?'diff':''}">
+      <td class="cmp-label">${esc(r.label)}</td>
+      <td class="cmp-val ${vA?'':'missing'}">${esc(vA||'Not specified')}</td>
+      <td class="cmp-val ${vB?'':'missing'}">${esc(vB||'Not specified')}</td></tr>`;
+  });
+
+  F('leaseOutHeader').textContent = 'Lease Comparison';
+  F('leaseResults').innerHTML =
+    `<div class="action-row" style="margin-bottom:12px">
+       <button class="btn btn-primary" onclick="exportComparisonExcel()">&#128202; Export Comparison (Excel)</button>
+       <span style="font-size:12px;color:var(--muted)">Rows that differ are highlighted.</span>
+     </div>
+     <div style="overflow:auto">
+     <table class="cmp-table"><thead><tr>
+       <th style="width:170px">Term</th><th>${esc(A.name)}<br><span style="font-weight:400;font-size:11px">${esc(A.analyzedAt)}</span></th>
+       <th>${esc(B.name)}<br><span style="font-weight:400;font-size:11px">${esc(B.analyzedAt)}</span></th>
+     </tr></thead><tbody>${body}</tbody></table></div>`;
+  window._cmpPair = [A, B];
+}
+
+/* ─── Exports ─── */
+function buildAbstractHTML(){
+  const d = leaseResult;
+  const NAVY = '#0055A5', GOLD = '#C9A227', INK = '#1f2733', SOFT = '#5b6776', LINE = '#d7dde5';
+  const rows = leaseRows(d).filter(r => r.section !== 'Summary');
+  const p = d.parties || {};
+  const fileName = (leaseDoc && leaseDoc.name ? leaseDoc.name : 'lease').replace(/\.[^.]+$/, '');
+  const title = (p.premises_address && !/^not specified$/i.test(p.premises_address)) ? p.premises_address : fileName;
+  const broker = settings.brokerName || '';
+  const brokerPhone = settings.brokerPhone || '';
+  const brokerEmail = settings.brokerEmail || '';
+  const today = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+
+  // parties line for the title block
+  const partyBits = [];
+  if (p.tenant && !/^not specified$/i.test(p.tenant))     partyBits.push('<b>Tenant:</b> ' + escX(p.tenant));
+  if (p.landlord && !/^not specified$/i.test(p.landlord)) partyBits.push('<b>Landlord:</b> ' + escX(p.landlord));
+  if (p.rentable_sf && !/^not specified$/i.test(p.rentable_sf)) partyBits.push('<b>Size:</b> ' + escX(p.rentable_sf));
+
+  // banded section tables
+  let lastSection = '', tbody = '', zebra = false;
+  rows.forEach(r => {
+    if (r.section !== lastSection) {
+      tbody += `<tr><td colspan="2" style="background:${NAVY};color:#fff;font-weight:bold;padding:7px 12px;text-transform:uppercase;font-size:9.5pt;letter-spacing:.5pt">${escX(r.section)}</td></tr>`;
+      lastSection = r.section; zebra = false;
+    }
+    const bg = zebra ? '#f6f8fb' : '#ffffff'; zebra = !zebra;
+    const val = r.value ? escX(r.value) : '<span style="color:#9aa5b3">Not specified</span>';
+    tbody += `<tr>
+      <td style="width:31%;background:#eef3f9;font-weight:bold;color:${NAVY};padding:7px 12px;border-bottom:1px solid ${LINE};vertical-align:top;font-size:10pt">${escX(r.label)}</td>
+      <td style="background:${bg};padding:7px 12px;border-bottom:1px solid ${LINE};vertical-align:top;font-size:10pt;line-height:1.4">${val}</td></tr>`;
+  });
+
+  const summaryHtml = d.summary ? `
+    <table style="width:100%;border-collapse:collapse;margin:0 0 16px"><tr>
+      <td style="border-left:3px solid ${GOLD};background:#fbfaf4;padding:10px 14px;font-size:10pt;line-height:1.5;color:${INK}">
+        <span style="font-weight:bold;color:${NAVY};text-transform:uppercase;font-size:8.5pt;letter-spacing:.5pt">Summary</span><br>${escX(noEmDash(d.summary))}</td>
+    </tr></table>` : '';
+
+  const contact = [broker, brokerPhone, brokerEmail].filter(Boolean).join('  |  ');
+
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+  <head><meta charset="utf-8"><title>Lease Abstract</title>
+  <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]-->
+  <style>@page { size: 8.5in 11in; margin: 0.8in; } body { font-family: Calibri, Arial, sans-serif; color: ${INK}; }</style>
+  </head>
+  <body>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:3px">
+      <tr style="vertical-align:bottom">
+        <td><span style="font-size:22pt;font-weight:bold;color:${NAVY};letter-spacing:3pt">STREAM</span>
+            <span style="font-size:8pt;color:${SOFT};letter-spacing:2pt">&nbsp;REALTY PARTNERS</span></td>
+        <td style="text-align:right;font-size:13pt;font-weight:bold;color:${SOFT};letter-spacing:1pt">LEASE ABSTRACT</td>
+      </tr>
+    </table>
+    <div style="height:3px;background:${GOLD};margin-bottom:16px"></div>
+
+    <div style="font-size:16pt;font-weight:bold;color:${NAVY};margin-bottom:2px">${escX(title)}</div>
+    ${partyBits.length ? `<div style="font-size:10pt;color:${INK};margin-bottom:3px">${partyBits.join('&nbsp;&nbsp;&bull;&nbsp;&nbsp;')}</div>` : ''}
+    <div style="font-size:8.5pt;color:${SOFT};margin-bottom:16px">Prepared ${today}${broker ? ' by ' + escX(broker) : ''}, Stream Realty Partners</div>
+
+    ${summaryHtml}
+
+    <table style="width:100%;border-collapse:collapse;border:1px solid ${LINE}">${tbody}</table>
+
+    <div style="margin-top:18px;border-top:1px solid ${LINE};padding-top:8px;font-size:7.5pt;color:${SOFT};line-height:1.5">
+      <b>CONFIDENTIAL.</b> This abstract is a summary prepared for convenience only. It is not legal advice and does not modify the lease. The executed lease and its amendments govern in all cases. Confirm every date, dollar figure, and notice deadline against the original documents before relying on them.${contact ? '<br>' + escX(contact) : ''}
+    </div>
+  </body></html>`;
+  return { html, title };
+}
+
+function exportAbstractWord(){
+  if (!leaseResult) return toast('Analyze or open a lease first.', 'error');
+  const { html, title } = buildAbstractHTML();
+  downloadBlob(html, 'application/msword', `Lease Abstract - ${title.slice(0,60)}.doc`);
+  toast('Word abstract downloaded', 'success');
+}
+
+function exportAbstractPDF(){
+  if (!leaseResult) return toast('Analyze or open a lease first.', 'error');
+  const { html } = buildAbstractHTML();
+  const win = window.open('', '_blank');
+  if (!win) { toast('Allow pop-ups for this page, then try the PDF export again.', 'error'); return; }
+  win.document.write(html);
+  win.document.close();
+  // give the new window a moment to lay out, then open the print dialog (choose "Save as PDF")
+  setTimeout(() => { win.focus(); win.print(); }, 400);
+  toast('Opening print dialog — choose "Save as PDF"', 'success');
+}
+
+function exportComparisonExcel(){
+  const pair = window._cmpPair;
+  if (!pair) return;
+  const [A, B] = pair;
+  const rowsA = leaseRows(A.result), rowsB = leaseRows(B.result);
+  const mapB = {}; rowsB.forEach(r => mapB[r.section+'||'+r.label] = r.value);
+  const aoa = [['Section','Term', A.name, B.name, 'Differs?']];
+  rowsA.forEach(r => {
+    const vB = mapB[r.section+'||'+r.label] || '';
+    aoa.push([r.section, r.label, r.value||'Not specified', vB||'Not specified', r.value.trim()!==vB.trim() ? 'YES' : '']);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:20},{wch:22},{wch:46},{wch:46},{wch:9}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Lease Comparison');
+  XLSX.writeFile(wb, 'Lease Comparison.xlsx');
+}
+
+function escX(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+function downloadBlob(content, mime, filename){
+  const blob = new Blob(['﻿', content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ═══════════════════════ DASHBOARD ═══════════════════════ */
+function weekSpend(){
+  const costs = JSON.parse(localStorage.getItem('spe_costs') || '{}');
+  let s = 0; for (let i = 0; i < 7; i++) s += costs[addDaysISO(-i)] || 0; return s;
+}
+function dashFilter(kind, val){
+  stepFilter = null; dueFilter = null;
+  if (kind === 'due') dueFilter = val;
+  if (kind === 'step') stepFilter = val;
+  gotoTab('prospects'); renderProspects();
+}
+function renderDashboard(){
+  const body = F('dashboardBody');
+  if (!body) return;
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const name = settings.brokerName ? settings.brokerName.split(' ')[0] : 'there';
+
+  if (!prospects.length) {
+    body.innerHTML = `
+      <div class="dash-hello">${greet}, ${esc(name)} 👋</div>
+      <div class="dash-sub">Welcome to your Stream Prospect Engine.</div>
+      <div class="dash-panel" style="margin-top:22px;text-align:center;padding:40px">
+        <h3 style="justify-content:center">Let's get your first prospects in</h3>
+        <p style="font-size:13px;color:var(--muted);max-width:460px;margin:0 auto 18px;line-height:1.6">
+          Import a list of companies, or add one by hand. Then research them, draft outreach, and track every touch through the 10-step program.</p>
+        <div class="quick-actions" style="justify-content:center">
+          <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">&#128194; Import Prospects</button>
+          <button class="btn btn-outline" onclick="openAddModal()">+ Add Prospect</button>
+          ${settings.apiKey ? '' : '<button class="btn btn-ai" onclick="gotoTab(\'settings\')">&#9889; Add API Key</button>'}
+        </div>
+      </div>`;
+    return;
+  }
+
+  const active = p => !['Won','Lost'].includes(p.status);
+  const act = prospects.filter(active);
+  const dDays = p => dueInfo(p).days;
+  const overdue = act.filter(p => dDays(p) !== null && dDays(p) < 0);
+  const today   = act.filter(p => dDays(p) === 0);
+  const week    = act.filter(p => dDays(p) !== null && dDays(p) > 0 && dDays(p) <= 7);
+  const researched = prospects.filter(p => p.research).length;
+  const counts = plan.map((s,i) => prospects.filter(p => p.currentStep === i && active(p)).length);
+  const maxc = Math.max(1, ...counts);
+  const needs = act.filter(p => dDays(p) !== null && dDays(p) <= 0)
+    .sort((a,b) => (a.nextDue||'') < (b.nextDue||'') ? -1 : 1).slice(0, 6);
+
+  const stat = (num, label, cls, click) =>
+    `<div class="stat-card ${cls||''} ${click?'click':''}" ${click?`onclick="${click}"`:''}>
+       <div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;
+
+  body.innerHTML = `
+    <div class="dash-hello">${greet}, ${esc(name)}</div>
+    <div class="dash-sub">Here's where your outreach stands today.</div>
+
+    <div class="stat-grid">
+      ${stat(overdue.length, 'Overdue', overdue.length?'red':'', "dashFilter('due','overdue')")}
+      ${stat(today.length, 'Due Today', today.length?'orange':'', "dashFilter('due','today')")}
+      ${stat(week.length, 'Due This Week', '', "dashFilter('due','week')")}
+      ${stat(act.length, 'Active Prospects', '', "gotoTab('prospects')")}
+      ${stat(researched, 'Researched', 'green')}
+      ${stat('$'+weekSpend().toFixed(2), 'Spent (7 days)')}
+    </div>
+
+    <div class="dash-cols">
+      <div class="dash-panel">
+        <h3>&#9203; Needs Action</h3>
+        ${needs.length ? needs.map(p => {
+          const c0 = (p.contacts||[])[0] || {};
+          const di = dueInfo(p);
+          const stepLabel = plan[p.currentStep] ? plan[p.currentStep].label.split('·')[0].trim() : '';
+          return `<div class="action-item">
+            <div style="min-width:0">
+              <div class="ai-name">${esc(p.company)}</div>
+              <div class="ai-meta">${esc((c0.first||c0.last)?(c0.first+' '+c0.last):'No contact')} · ${esc(stepLabel)}</div>
+            </div>
+            <span class="badge ${di.cls} sp">${esc(di.label)}</span>
+            <button class="btn btn-primary btn-sm" onclick="draftForProspect('${p.id}')">Draft</button>
+            <button class="btn btn-outline btn-sm" onclick="markDone('${p.id}');renderDashboard()" title="Mark this step done and schedule the next">✓</button>
+          </div>`;
+        }).join('') : '<div style="font-size:13px;color:var(--green);font-weight:600">&#10003; All caught up — nothing due right now.</div>'}
+      </div>
+
+      <div class="dash-panel">
+        <h3>&#128202; Pipeline</h3>
+        ${counts.map((c,i) => `<div class="pipe-bar-row" onclick="dashFilter('step',${i})" style="cursor:pointer">
+          <span class="pn">${esc(plan[i].label.split('·')[0].trim())}</span>
+          <span class="pipe-bar-track"><span class="pipe-bar-fill" style="width:${Math.round(c/maxc*100)}%"></span></span>
+          <span class="pc">${c}</span></div>`).join('')}
+        <div class="quick-actions" style="margin-top:16px">
+          <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">&#128194; Import</button>
+          <button class="btn btn-outline btn-sm" onclick="openAddModal()">+ Add Prospect</button>
+          <button class="btn btn-outline btn-sm" onclick="gotoTab('lease')">&#128196; Analyze Lease</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ═══════════════════════ BRAND LOGO MENU + THEME ═══════════════════════ */
+const BRAND_PRESETS = [
+  { name: 'Stream Blue', hex: '#0055A5' },
+  { name: 'Navy',        hex: '#1F3864' },
+  { name: 'Teal',        hex: '#0f766e' },
+  { name: 'Slate',       hex: '#334155' },
+  { name: 'Forest',      hex: '#15803d' },
+  { name: 'Maroon',      hex: '#7f1d1d' },
+  { name: 'Charcoal',    hex: '#111827' },
+  { name: 'Plum',        hex: '#6d28d9' },
+];
+
+function shade(hex, pct){ // pct 0..1 lightens toward white
+  const n = parseInt(hex.replace('#',''), 16);
+  let r = (n>>16)&255, g = (n>>8)&255, b = n&255;
+  r = Math.round(r + (255-r)*pct); g = Math.round(g + (255-g)*pct); b = Math.round(b + (255-b)*pct);
+  return '#' + ((1<<24) + (r<<16) + (g<<8) + b).toString(16).slice(1);
+}
+
+function applyBrand(hex, fromPicker){
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  const root = document.documentElement.style;
+  root.setProperty('--navy', hex);
+  root.setProperty('--navy-light', shade(hex, 0.18));
+  root.setProperty('--accent', shade(hex, 0.12));
+  settings.brandColor = hex;
+  saveSettingsStore();
+  const picker = F('brandColorInput'); if (picker && !fromPicker) picker.value = hex;
+  renderSwatches();
+}
+
+function renderSwatches(){
+  const cur = (settings.brandColor || '#0055A5').toLowerCase();
+  F('bmSwatches').innerHTML = BRAND_PRESETS.map(p =>
+    `<div class="bm-swatch ${p.hex.toLowerCase()===cur?'on':''}" style="background:${p.hex}" title="${p.name}" onclick="applyBrand('${p.hex}')"></div>`
+  ).join('');
+}
+
+function toggleBrandMenu(e){ e.stopPropagation(); F('brandMenu').classList.toggle('show'); }
+function closeBrandMenu(){ F('brandMenu').classList.remove('show'); }
+// navigate then close the menu
+const _gotoTab = gotoTab;
+gotoTab = function(name){ _gotoTab(name); closeBrandMenu(); };
+document.addEventListener('click', e => {
+  const menu = F('brandMenu');
+  if (menu.classList.contains('show') && !menu.contains(e.target) && !F('brandBtn').contains(e.target)) closeBrandMenu();
+});
+
+/* ═══════════════════════ TEAM CLOUD SYNC (Supabase) ═══════════════════════ */
+// Baked-in team config so every browser/device that opens this file is auto-connected
+// (no need to paste the URL/key again). The anon key is public by design and safe to
+// embed in client code; the database row-level-security rules protect the data.
+const DEFAULT_CLOUD = {
+  url: "https://qgmgywgthfrlfynnrfvk.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFnbWd5d2d0aGZybGZ5bm5yZnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3Nzk4OTgsImV4cCI6MjA5NzM1NTg5OH0.PwgpCUjPWes6C3m8qA1kSsE8Td_5fqxuDqVZea5cagk",
+};
+function cloudCfg(){
+  const stored = JSON.parse(localStorage.getItem('spe_cloud') || 'null');
+  if (stored && stored.url && stored.key) return stored;          // per-browser override wins
+  if (DEFAULT_CLOUD.url && DEFAULT_CLOUD.key) return DEFAULT_CLOUD; // otherwise use the baked-in team config
+  return stored;
+}
+function cloudConfigured(){ const c = cloudCfg(); return !!(c && c.url && c.key); }
+
+function connectClient(){
+  const c = cloudCfg();
+  if (!c || !c.url || !c.key || !window.supabaseCreateClient) { supa = null; return false; }
+  try { supa = window.supabaseCreateClient(c.url, c.key); return true; }
+  catch (e) { supa = null; return false; }
+}
+
+async function initCloud(){
+  if (_cloudInited) return;
+  _cloudInited = true;
+  if (!connectClient()) { updateAcctChip(); updateCloudStatus(); return; }
+  try {
+    const { data: { session } } = await supa.auth.getSession();
+    if (session && session.user) { setUserFrom(session.user); await loadCloudProspects(); }
+  } catch (e) { console.warn('cloud session', e); }
+  updateAcctChip(); updateCloudStatus();
+}
+
+function setUserFrom(u){
+  const m = u.user_metadata || {};
+  currentUser = { id: u.id, email: u.email, name: m.name || u.email, role: m.role || 'broker' };
+}
+
+function updateAcctChip(){
+  const chip = F('acctChip');
+  if (!chip) return;
+  if (currentUser) { chip.textContent = '👤 ' + currentUser.name.split(' ')[0] + (currentUser.role === 'manager' ? ' (mgr)' : ''); chip.classList.add('in'); }
+  else { chip.textContent = 'Sign in'; chip.classList.remove('in'); }
+}
+
+function updateCloudStatus(){
+  const el = F('cloudStatus'); if (!el) return;
+  if (!cloudConfigured()) { el.style.color = '#6b7280'; el.textContent = 'Not connected'; return; }
+  if (currentUser) { el.style.color = '#16a34a'; el.textContent = '✓ Connected · signed in as ' + currentUser.name; }
+  else { el.style.color = '#16a34a'; el.textContent = '✓ Connected · not signed in'; }
+}
+
+function saveCloudConfig(){
+  const url = F('setSupaUrl').value.trim().replace(/\/+$/, '');
+  const key = F('setSupaKey').value.trim();
+  if (!url || !key) return toast('Enter both the Project URL and anon key.', 'error');
+  localStorage.setItem('spe_cloud', JSON.stringify({ url, key }));
+  _cloudInited = false; currentUser = null;
+  if (!window.supabaseCreateClient) return toast('Cloud library still loading — wait a moment and click Connect again.', 'error');
+  initCloud().then(() => { updateCloudStatus(); updateAcctChip(); toast('Cloud connected. Use Sign in (top-right) to create your account.', 'success'); });
+}
+
+/* ─── Auth ─── */
+function openAccountModal(){ window._acctMode = 'login'; renderAccountModal(); F('accountModal').classList.add('show'); }
+
+function renderAccountModal(){
+  const b = F('accountModalBody');
+  if (!cloudConfigured()) {
+    F('acctModalTitle').textContent = 'Team Cloud Not Set Up';
+    b.innerHTML = `<p style="font-size:13px;color:var(--muted);line-height:1.6">To use broker accounts and the Team view, first connect a free Supabase project in <strong>Settings → Team Cloud Sync</strong>.</p>
+      <button class="btn btn-primary" style="margin-top:12px" onclick="closeModal('accountModal');gotoTab('settings')">Open Settings</button>`;
+    return;
+  }
+  if (currentUser) {
+    F('acctModalTitle').textContent = 'Your Account';
+    b.innerHTML = `<div style="font-size:14px;line-height:1.8">
+        <div><strong>${esc(currentUser.name)}</strong></div>
+        <div style="color:var(--muted)">${esc(currentUser.email)}</div>
+        <div><span class="badge ${currentUser.role==='manager'?'purple':''}">${esc(currentUser.role)}</span></div>
+      </div>
+      <button class="btn btn-danger" style="margin-top:14px" onclick="signOut()">Sign out</button>`;
+    return;
+  }
+  const mode = window._acctMode || 'login';
+  F('acctModalTitle').textContent = mode === 'login' ? 'Sign In' : 'Create Broker Account';
+  b.innerHTML = `<div class="acct-form">
+    ${mode === 'signup' ? `
+      <div class="field"><label>Full Name</label><input type="text" id="acctName" placeholder="Jane Broker"></div>
+      <div class="field"><label>Role</label><select id="acctRole"><option value="broker">Broker</option><option value="manager">Manager (sees full team)</option></select></div>` : ''}
+    <div class="field"><label>Email</label><input type="email" id="acctEmail" placeholder="you@stream.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="acctPass" placeholder="at least 6 characters"></div>
+    <button class="btn btn-primary" style="margin-top:6px;width:100%" id="acctSubmit" onclick="${mode==='login'?'signIn()':'signUp()'}">${mode==='login'?'Sign In':'Create Account'}</button>
+    <div style="margin-top:12px;text-align:center">
+      ${mode==='login'
+        ? `New broker? <span class="acct-toggle" onclick="window._acctMode='signup';renderAccountModal()">Create an account</span>`
+        : `Already have an account? <span class="acct-toggle" onclick="window._acctMode='login';renderAccountModal()">Sign in</span>`}
+    </div></div>`;
+}
+
+async function signUp(){
+  if (!supa) return toast('Cloud not connected.', 'error');
+  const name = F('acctName').value.trim(), role = F('acctRole').value;
+  const email = F('acctEmail').value.trim(), pass = F('acctPass').value;
+  if (!name || !email || !pass) return toast('Fill in name, email, and password.', 'error');
+  const btn = F('acctSubmit'); btn.disabled = true; btn.textContent = 'Creating...';
+  try {
+    const { data, error } = await supa.auth.signUp({ email, password: pass, options: { data: { name, role } } });
+    if (error) throw error;
+    if (data.session && data.user) {
+      setUserFrom(data.user);
+      await loadCloudProspects();
+      updateAcctChip(); updateCloudStatus(); renderTeam();
+      closeModal('accountModal');
+      toast('Welcome, ' + name.split(' ')[0] + '! Account created.', 'success');
+    } else {
+      toast('Account created. Check your email to confirm, then sign in. (Tip: disable "Confirm email" in Supabase for instant access.)', 'success');
+      window._acctMode = 'login'; renderAccountModal();
+    }
+  } catch (e) { toast('Sign up failed: ' + (e.message || e), 'error'); }
+  finally { if (F('acctSubmit')) { btn.disabled = false; } }
+}
+
+async function signIn(){
+  if (!supa) return toast('Cloud not connected.', 'error');
+  const email = F('acctEmail').value.trim(), pass = F('acctPass').value;
+  if (!email || !pass) return toast('Enter your email and password.', 'error');
+  const btn = F('acctSubmit'); btn.disabled = true; btn.textContent = 'Signing in...';
+  try {
+    const { data, error } = await supa.auth.signInWithPassword({ email, password: pass });
+    if (error) throw error;
+    setUserFrom(data.user);
+    await loadCloudProspects();
+    updateAcctChip(); updateCloudStatus(); renderTeam();
+    closeModal('accountModal');
+    toast('Signed in as ' + currentUser.name, 'success');
+  } catch (e) { toast('Sign in failed: ' + (e.message || e), 'error'); if (F('acctSubmit')) { btn.disabled = false; btn.textContent = 'Sign In'; } }
+}
+
+async function signOut(){
+  if (supa) { try { await supa.auth.signOut(); } catch(e){} }
+  currentUser = null;
+  updateAcctChip(); updateCloudStatus(); renderTeam();
+  closeModal('accountModal');
+  toast('Signed out', 'success');
+}
+
+/* ─── Prospect sync ─── */
+async function loadCloudProspects(){
+  if (!currentUser || !supa) return;
+  let rows = [];
+  try {
+    const { data, error } = await supa.from('prospects').select('data').eq('owner_id', currentUser.id);
+    if (error) throw error;
+    rows = data || [];
+  } catch (e) { toast('Could not load your cloud prospects: ' + (e.message || e), 'error'); return; }
+  if (rows.length) { prospects = rows.map(r => r.data).filter(Boolean); saveProspectsLocal(); }
+  else if (prospects.length) { await doSyncAllProspects(); }  // seed cloud from local on first login
+  renderProspects(); renderDashboard();
+}
+
+function syncAllProspects(){ clearTimeout(_syncTimer); _syncTimer = setTimeout(doSyncAllProspects, 600); }
+async function doSyncAllProspects(){
+  if (!currentUser || !supa || !prospects.length) return;
+  const rows = prospects.map(p => ({
+    id: p.id, owner_id: currentUser.id, owner_name: currentUser.name,
+    company: p.company, current_step: p.currentStep, status: p.status,
+    data: p, updated_at: new Date().toISOString(),
+  }));
+  try { const { error } = await supa.from('prospects').upsert(rows); if (error) console.warn('sync', error); }
+  catch (e) { console.warn('sync', e); }
+}
+
+/* ─── Team view ─── */
+function renderTeam(){
+  const body = F('teamBody');
+  if (!body) return;
+  if (!cloudConfigured()) {
+    body.innerHTML = `<div class="dash-hello">Team Pipeline</div>
+      <div class="dash-panel" style="margin-top:18px"><h3>Set up team sync</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6">Connect a free Supabase project in <strong>Settings → Team Cloud Sync</strong> so brokers get accounts and you can see everyone's pipeline here.</p>
+      <button class="btn btn-primary" style="margin-top:10px" onclick="gotoTab('settings')">Open Settings</button></div>`;
+    return;
+  }
+  if (!currentUser) {
+    body.innerHTML = `<div class="dash-hello">Team Pipeline</div>
+      <div class="dash-panel" style="margin-top:18px"><h3>Sign in to view the team</h3>
+      <button class="btn btn-primary" style="margin-top:6px" onclick="openAccountModal()">Sign in</button></div>`;
+    return;
+  }
+  body.innerHTML = `<div class="dash-hello">Team Pipeline</div><div class="dash-sub">Loading live data…</div>`;
+  supa.from('prospects').select('owner_name,current_step,status,data').then(({ data, error }) => {
+    if (error) { body.innerHTML = `<div class="dash-hello">Team Pipeline</div><div class="dash-panel" style="margin-top:14px">Could not load team data: ${esc(error.message)}</div>`; return; }
+    const rows = (data || []).filter(r => !['Won','Lost'].includes(r.status));
+    const byBroker = {};
+    rows.forEach(r => { const k = r.owner_name || 'Unknown'; (byBroker[k] = byBroker[k] || []).push(r); });
+    const brokers = Object.keys(byBroker).sort();
+    const totalP = rows.length;
+    const overdueAll = rows.filter(r => r.data && dueInfo(r.data).days !== null && dueInfo(r.data).days < 0).length;
+
+    let h = `<div class="dash-hello">Team Pipeline</div>
+      <div class="dash-sub">Live across all brokers using this cloud project.</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-num">${brokers.length}</div><div class="stat-label">Brokers</div></div>
+        <div class="stat-card"><div class="stat-num">${totalP}</div><div class="stat-label">Active Prospects</div></div>
+        <div class="stat-card ${overdueAll?'red':''}"><div class="stat-num">${overdueAll}</div><div class="stat-label">Overdue (team)</div></div>
+      </div>`;
+
+    if (!brokers.length) h += `<div class="dash-panel">No prospects in the team pipeline yet.</div>`;
+
+    brokers.forEach(name => {
+      const list = byBroker[name];
+      const od = list.filter(r => r.data && dueInfo(r.data).days !== null && dueInfo(r.data).days < 0).length;
+      h += `<div class="team-broker">
+        <h3>👤 ${esc(name)} <span class="badge" style="font-weight:700">${list.length} prospect${list.length===1?'':'s'}</span> ${od?`<span class="badge red">${od} overdue</span>`:''}</h3>
+        ${list.sort((a,b)=>((a.data&&a.data.nextDue)||'')<((b.data&&b.data.nextDue)||'')?-1:1).map(r => {
+          const stepLabel = plan[r.current_step] ? plan[r.current_step].label.split('·')[0].trim() : ('Step ' + r.current_step);
+          const di = r.data ? dueInfo(r.data) : { cls:'gray', label:'' };
+          return `<div class="team-row">
+            <span class="tr-co">${esc(r.data ? r.data.company : '')}</span>
+            <span class="badge gray">${esc(stepLabel)}</span>
+            <span class="badge ${di.cls} sp">${esc(di.label)}</span></div>`;
+        }).join('')}
+      </div>`;
+    });
+    body.innerHTML = h;
+  });
+}
+
+/* ═══════════════════════ INIT ═══════════════════════ */
+applyBrand(settings.brandColor || '#0055A5');
+renderCostBadge();
+renderSetupBanner();
+loadSettingsUI();
+refreshProspectPicker();
+renderProspects();
+buildStepBar();
+generate();
+renderPlanEditor();
+renderVoice();
+renderLeaseLibrary();
+renderDashboard();
+notifyDue();
+// Cloud sync boots once the Supabase library is ready
+window.addEventListener('libs-ready', initCloud);
+if (window.supabaseCreateClient) initCloud();
+openDB().then(async () => {
+  attachments = await idbAll();
+  renderAttachments();
+  generate();
+});
+</script>
+</body>
+</html>
